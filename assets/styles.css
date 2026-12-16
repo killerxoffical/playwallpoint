@@ -1012,8 +1012,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .brand-mark {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 16px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 4px 16px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 14px;
 }
@@ -2300,12 +2301,76 @@ tr:last-child td { border-bottom: none; }
 }
 
 .brand-wordmark-sidebar {
-  height: 42px;
+  height: 36px;
   width: auto;
-  max-width: 172px;
+  max-width: 152px;
   display: block;
   object-fit: contain;
-  margin: 0 auto;
+  margin: 0;
+}
+
+.brand-icon-collapsed {
+  display: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.sidebar-collapse-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(11, 18, 33, 0.06);
+  transition: all 160ms ease;
+}
+
+.sidebar-collapse-btn:hover {
+  background: #f8fafc;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+@media (min-width: 1024px) {
+  .sidebar { transition: width 180ms ease, padding 180ms ease; }
+  .main-wrap { transition: margin-left 180ms ease, width 180ms ease; }
+
+  body.sidebar-collapsed .sidebar {
+    width: 78px;
+    padding: 18px 10px;
+  }
+  body.sidebar-collapsed .main-wrap {
+    margin-left: 78px;
+    width: calc(100% - 78px);
+  }
+  body.sidebar-collapsed .brand-mark {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0 14px;
+  }
+  body.sidebar-collapsed .brand-wordmark-sidebar { display: none; }
+  body.sidebar-collapsed .brand-icon-collapsed { display: block; }
+  body.sidebar-collapsed .sidebar-collapse-btn svg { transform: rotate(180deg); }
+  body.sidebar-collapsed .nav-item {
+    justify-content: center;
+    padding: 11px 8px;
+  }
+  body.sidebar-collapsed .nav-item span,
+  body.sidebar-collapsed .sidebar-footer span {
+    display: none;
+  }
+  body.sidebar-collapsed .sidebar-footer .btn,
+  body.sidebar-collapsed .sidebar-footer .btn-support-tg {
+    padding: 0;
+    justify-content: center;
+  }
 }
 
 .fairplay-strip {

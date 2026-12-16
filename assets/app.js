@@ -691,6 +691,20 @@ document.querySelectorAll('[data-screen]').forEach((el) => {
   el.addEventListener('click', () => switchScreen(el.dataset.screen));
 });
 
+// Desktop Sidebar Collapse / Expand Toggle
+try {
+  if (localStorage.getItem('pwp_sidebar_collapsed') === '1') {
+    document.body.classList.add('sidebar-collapsed');
+  }
+} catch {}
+if ($('btnToggleSidebar')) {
+  $('btnToggleSidebar').addEventListener('click', () => {
+    const collapsed = document.body.classList.toggle('sidebar-collapsed');
+    try { localStorage.setItem('pwp_sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
+    $('btnToggleSidebar').title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  });
+}
+
 $('btnQuickCashout').addEventListener('click', () => switchScreen('wallet'));
 if ($('btnTopAvatar')) $('btnTopAvatar').addEventListener('click', () => switchScreen('profile'));
 
