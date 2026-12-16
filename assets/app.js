@@ -197,51 +197,53 @@ function getPreviewFeaturedFallback() {
   const wallHref = state.iframeUrl || '#';
   return [
     {
-      id: 'gw_games',
-      name: 'Play Mobile Games',
-      description: 'Complete level milestones & earn big Gem drops',
-      gems: 450,
+      id: 'gw_dice',
+      name: 'Dice Kingdom Adventure',
+      description: 'Roll & reach board level 15 for instant Gems',
+      gems: 850,
       categories: ['Game'],
+      icon: '/assets/offer_game_dice.jpg',
       url: wallHref,
-      bg: 'linear-gradient(135deg,#eef2ff,#c7d2fe)',
-      color: '#4f46e5',
-      iconSvg: 'gamepad-2',
+      isLauncher: true,
+    },
+    {
+      id: 'gw_castle',
+      name: 'Royal Castle Builder',
+      description: 'Upgrade stronghold to Level 12 on mobile',
+      gems: 620,
+      categories: ['Game'],
+      icon: '/assets/offer_game_kingdom.jpg',
+      url: wallHref,
       isLauncher: true,
     },
     {
       id: 'gw_apps',
-      name: 'App Install & Open',
-      description: 'Download & test apps for 3 minutes',
-      gems: 180,
+      name: 'Wallet Rewards Trial',
+      description: 'Install & test featured app for 3 minutes',
+      gems: 240,
       categories: ['App'],
+      icon: '/assets/offer_app_rewards.jpg',
       url: wallHref,
-      bg: 'linear-gradient(135deg,#ecfdf5,#a7f3d0)',
-      color: '#059669',
-      iconSvg: 'smartphone',
       isLauncher: true,
     },
     {
       id: 'gw_signup',
-      name: 'Partner Sign Ups',
-      description: 'Verify email registration on partner apps',
-      gems: 120,
+      name: 'Partner Quick Sign Up',
+      description: 'Complete verified account registration',
+      gems: 150,
       categories: ['Sign Up'],
+      icon: '/assets/offer_app_rewards.jpg',
       url: wallHref,
-      bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)',
-      color: '#db2777',
-      iconSvg: 'user-plus',
       isLauncher: true,
     },
     {
       id: 'gw_survey',
-      name: 'Brand Surveys',
-      description: 'Quick 5-min feedback surveys',
-      gems: 95,
+      name: 'Daily Brand Survey',
+      description: 'Share 5-minute feedback with GaintWall',
+      gems: 110,
       categories: ['Survey'],
+      icon: '/assets/offer_game_dice.jpg',
       url: wallHref,
-      bg: 'linear-gradient(135deg,#fffbeb,#fde68a)',
-      color: '#d97706',
-      iconSvg: 'clipboard-check',
       isLauncher: true,
     },
   ];
@@ -563,6 +565,14 @@ if ($('btnNavSignIn')) {
 
 if ($('btnNavStart')) {
   $('btnNavStart').addEventListener('click', () => {
+    setAuthMode(true);
+    $('hero-auth-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('authName').focus();
+  });
+}
+
+if ($('btnBottomCta')) {
+  $('btnBottomCta').addEventListener('click', () => {
     setAuthMode(true);
     $('hero-auth-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('authName').focus();
