@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f8fafc" />
-  <title>PlayWallPoint — Earn Gems, Play Games &amp; Cash Out Instantly</title>
-  <link rel="icon" type="image/jpeg" href="/assets/logo.jpg" />
+  <title>PlayWallPoint — Earn Gems, Play Games &amp; Cash Out Fast</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -16,34 +16,34 @@
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <!-- ============================================================
-       PUBLIC LANDING + AUTH HERO (Shown when signed out)
+       PUBLIC LANDING PAGE (Freecash-Style Light Showcase)
        ============================================================ -->
   <div id="authView" class="landing-page">
     <header class="pub-nav">
       <div class="pub-nav-inner">
         <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;">
-          <img src="/assets/logo.jpg" alt="PlayWallPoint logo" class="brand-logo-img" />
+          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" />
           <div>
             <div class="brand-title">PlayWallPoint</div>
-            <div class="brand-sub">Verified Offerwall Rewards</div>
+            <div class="brand-sub">Official Rewards Platform</div>
           </div>
         </a>
 
         <nav class="pub-links" aria-label="Landing sections">
           <a href="#how-it-works">How It Works</a>
           <a href="#cashout-rails">Cashouts</a>
-          <a href="#preview-offers">Tasks Preview</a>
+          <a href="#preview-offers">Tasks</a>
         </nav>
 
         <div style="display:flex;align-items:center;gap:8px;">
-          <a href="#hero-auth-card" class="btn btn-outline btn-sm">Sign In</a>
-          <a href="#hero-auth-card" id="btnNavStart" class="btn btn-primary btn-sm">Start Earning</a>
+          <button id="btnNavSignIn" type="button" class="btn btn-outline btn-sm">Sign In</button>
+          <button id="btnNavStart" type="button" class="btn btn-primary btn-sm">Sign Up Free</button>
         </div>
       </div>
     </header>
 
     <section class="hero-section">
-      <!-- Crisp Architectural Light-Mode SVG Background -->
+      <!-- Subtle Architectural Light SVG Backdrop -->
       <svg class="hero-svg-bg" viewBox="0 0 1440 720" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <pattern id="pwpGrid" width="44" height="44" patternUnits="userSpaceOnUse">
@@ -51,194 +51,225 @@
           </pattern>
         </defs>
         <rect width="1440" height="720" fill="url(#pwpGrid)" />
-        <circle cx="1180" cy="140" r="180" fill="#4f46e5" fill-opacity="0.06" />
-        <circle cx="200" cy="560" r="220" fill="#059669" fill-opacity="0.07" />
-        <path d="M980 620 C1080 510, 1240 530, 1380 410" stroke="#4f46e5" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="6 6" />
+        <circle cx="1180" cy="140" r="190" fill="#4f46e5" fill-opacity="0.06" />
+        <circle cx="180" cy="560" r="220" fill="#059669" fill-opacity="0.07" />
+        <path d="M920 640 C1060 520, 1240 520, 1400 380" stroke="#4f46e5" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="6 6" />
       </svg>
 
       <div class="hero-inner">
-        <!-- Left Pitch + SVG Reward Artwork -->
         <div>
           <div class="hero-eyebrow">
             <i data-lucide="shield-check" style="width:15px;height:15px;"></i>
-            <span>Powered by GaintWall • SHA-256 Instant Credits</span>
+            <span>Verified Offerwall • Instant Gem Rewards</span>
           </div>
 
           <h1 class="hero-title">
-            Get Paid for <span>Testing Apps,</span> Playing Games &amp; Tasks
+            Get Paid for <span>Playing Games,</span> Testing Apps &amp; Quick Tasks
           </h1>
 
           <p class="hero-subtitle">
-            Turn your free time into real rewards. Earn <strong>Gems</strong> for every verified offer and withdraw anytime via <strong>bKash, Nagad, Rocket</strong> (<span class="mono">1 Gem = ৳1</span>) or <strong>Binance USDT</strong>.
+            Complete verified partner tasks from mobile and desktop, collect <strong>Gems</strong> automatically, and withdraw fast to <strong>bKash, Nagad, Rocket</strong> or <strong>Binance USDT</strong>.
           </p>
+
+          <div class="hero-cta-row">
+            <button id="btnHeroStart" type="button" class="btn btn-primary btn-lg">
+              <i data-lucide="rocket" style="width:18px;height:18px;"></i>
+              <span>Start Earning Free</span>
+            </button>
+            <button id="btnHeroGoogle" type="button" class="btn btn-outline btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
 
           <div class="hero-stats">
             <div class="hero-stat-box">
-              <div class="hero-stat-num mono" style="color:var(--primary);">1 Gem = ৳1</div>
-              <div class="hero-stat-lbl">Transparent BDT Rate</div>
-            </div>
-            <div class="hero-stat-box">
-              <div class="hero-stat-num mono" style="color:var(--emerald);">Instant</div>
+              <div class="hero-stat-num mono" style="color:var(--primary);">Instant</div>
               <div class="hero-stat-lbl">Server Postback Credit</div>
             </div>
             <div class="hero-stat-box">
-              <div class="hero-stat-num mono">50 Gems</div>
-              <div class="hero-stat-lbl">Low Min. Cashout</div>
+              <div class="hero-stat-num mono" style="color:var(--emerald);">50 Gems</div>
+              <div class="hero-stat-lbl">Low Min. Withdraw</div>
             </div>
-          </div>
-
-          <!-- Custom Vector SVG Showcase Strip -->
-          <div class="hero-illustration-card">
-            <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;">
-              <rect width="64" height="64" rx="16" fill="#eef2ff" />
-              <path d="M32 14L46 24L32 50L18 24L32 14Z" fill="#4f46e5" fill-opacity="0.18" stroke="#4f46e5" stroke-width="2.5" stroke-linejoin="round" />
-              <path d="M18 24H46M32 14V50" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" />
-              <circle cx="48" cy="16" r="8" fill="#059669" />
-              <path d="M44.5 16L47 18.5L51.5 13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <div>
-              <div style="font-weight:800;font-size:0.92rem;color:var(--text);">Official Offerwall Partner Payouts</div>
-              <div style="font-size:0.8rem;color:var(--text-secondary);">Direct server verification protects every conversion and guarantees fast payouts to Bangladesh &amp; global crypto wallets.</div>
+            <div class="hero-stat-box">
+              <div class="hero-stat-num mono">4 Rails</div>
+              <div class="hero-stat-lbl">Local &amp; Crypto Payouts</div>
             </div>
           </div>
         </div>
 
-        <!-- Right Interactive Login / Signup Card -->
-        <div id="hero-auth-card" class="auth-card">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-            <img src="/assets/logo.jpg" alt="PlayWallPoint logo" class="brand-logo-img" style="width:44px;height:44px;" />
-            <div>
-              <div class="brand-title" style="font-size:1.15rem;">Welcome to PlayWallPoint</div>
-              <div class="brand-sub">Sign in or create an account in seconds</div>
+        <!-- Right Interactive Freecash-Style Reward Showcase Card -->
+        <div class="hero-showcase">
+          <div class="showcase-header">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="/assets/logo.png" alt="PlayWallPoint" class="brand-logo-img" style="width:36px;height:36px;" />
+              <div>
+                <div style="font-weight:800;font-size:0.95rem;">Live Offerwall Preview</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">Updated automatically via GaintWall</div>
+              </div>
             </div>
+            <span class="badge badge-emerald">● Live</span>
           </div>
 
-          <button id="btnGoogleSignIn" type="button" class="btn btn-outline" style="width:100%;margin-bottom:14px;height:44px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            <span>Continue with Google</span>
-          </button>
-
-          <div style="display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--text-muted);font-size:0.75rem;font-weight:700;">
-            <span style="flex:1;height:1px;background:var(--border);"></span>
-            <span>OR USE EMAIL</span>
-            <span style="flex:1;height:1px;background:var(--border);"></span>
+          <div class="showcase-offer-row">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+                <rect width="42" height="42" rx="11" fill="#eef2ff" />
+                <path d="M14 23C14 19.686 16.686 17 20 17H22C25.314 17 28 19.686 28 23V25C28 26.105 27.105 27 26 27H24.5L22.5 24.5H19.5L17.5 27H16C14.895 27 14 26.105 14 25V23Z" stroke="#4f46e5" stroke-width="2" />
+                <circle cx="24" cy="21" r="1" fill="#4f46e5" />
+                <path d="M18 20V22M17 21H19" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <div>
+                <div style="font-weight:800;font-size:0.88rem;">Strategy Game Milestone</div>
+                <div style="font-size:0.76rem;color:var(--text-muted);">Reach Level 15 • Android / iOS</div>
+              </div>
+            </div>
+            <span class="reward-chip mono">+240 Gems</span>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface-muted);padding:4px;border-radius:10px;margin-bottom:14px;">
-            <button id="tabAuthLogin" type="button" class="pill-btn active" style="border-radius:8px;">Sign In</button>
-            <button id="tabAuthSignup" type="button" class="pill-btn" style="border-radius:8px;border:none;background:transparent;">Sign Up Free</button>
+          <div class="showcase-offer-row">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+                <rect width="42" height="42" rx="11" fill="#ecfdf5" />
+                <rect x="15" y="10" width="12" height="22" rx="3" stroke="#059669" stroke-width="2" />
+                <circle cx="21" cy="28" r="1.2" fill="#059669" />
+              </svg>
+              <div>
+                <div style="font-weight:800;font-size:0.88rem;">Mobile App Install &amp; Trial</div>
+                <div style="font-size:0.76rem;color:var(--text-muted);">Open &amp; explore 3 minutes</div>
+              </div>
+            </div>
+            <span class="reward-chip mono">+65 Gems</span>
           </div>
 
-          <form id="authForm">
-            <div id="authNameWrap" class="form-group hidden">
-              <label class="form-label" for="authName">Full Name</label>
-              <input id="authName" type="text" class="input" placeholder="e.g. Tanvir Ahmed" autocomplete="name" />
+          <div class="showcase-offer-row" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+                <rect width="42" height="42" rx="11" fill="#fffbeb" />
+                <path d="M14 16H28M14 21H24M14 26H20" stroke="#d97706" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <div>
+                <div style="font-weight:800;font-size:0.88rem;">Quick Consumer Survey</div>
+                <div style="font-size:0.76rem;color:var(--text-muted);">5 mins • Instant credit</div>
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="authEmail">Email Address</label>
-              <input id="authEmail" type="email" class="input" placeholder="you@example.com" required autocomplete="email" />
+            <span class="reward-chip mono">+85 Gems</span>
+          </div>
+
+          <div class="showcase-payout-bar">
+            <span style="font-size:0.78rem;font-weight:700;color:var(--text-secondary);">Fast Cashouts via:</span>
+            <div class="showcase-logos">
+              <img src="/assets/pay_bkash.png" alt="bKash" title="bKash" />
+              <img src="/assets/pay_nagad.png" alt="Nagad" title="Nagad" />
+              <img src="/assets/pay_rocket.png" alt="Rocket" title="Rocket" />
+              <img src="/assets/pay_binance.svg" alt="Binance" title="Binance USDT" />
             </div>
-            <div class="form-group">
-              <label class="form-label" for="authPass">Password</label>
-              <input id="authPass" type="password" class="input" placeholder="Minimum 6 characters" required autocomplete="current-password" />
-            </div>
-            <button id="btnAuthSubmit" type="submit" class="btn btn-primary" style="width:100%;height:44px;">
-              Sign In &amp; Start Earning
-            </button>
-          </form>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- How It Works (SVG Step Cards) -->
+    <!-- Trust & Payout Strip -->
+    <div class="ticker-strip">
+      <div class="ticker-inner">
+        <span class="ticker-chip"><img src="/assets/pay_bkash.png" alt="bKash" /> bKash Instant</span>
+        <span class="ticker-chip"><img src="/assets/pay_nagad.png" alt="Nagad" /> Nagad Wallet</span>
+        <span class="ticker-chip"><img src="/assets/pay_rocket.png" alt="Rocket" /> Rocket Banking</span>
+        <span class="ticker-chip"><img src="/assets/pay_binance.svg" alt="Binance" /> Binance Pay / USDT</span>
+        <span class="ticker-chip"><i data-lucide="lock" style="width:14px;height:14px;color:var(--emerald);"></i> SHA-256 Verified Postbacks</span>
+        <span class="ticker-chip"><i data-lucide="zap" style="width:14px;height:14px;color:var(--primary);"></i> Min Cashout 50 Gems</span>
+      </div>
+    </div>
+
+    <!-- How It Works -->
     <section id="how-it-works" class="section-wrap">
       <div class="section-head">
         <h2 class="section-title">Earn in 3 Simple Steps</h2>
-        <p class="section-desc">Built for speed, clarity, and instant cashouts on mobile and desktop.</p>
+        <p class="section-desc">Designed for speed, clarity, and instant cashouts on any screen.</p>
       </div>
       <div class="steps-grid">
         <div class="step-card">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <rect width="48" height="48" rx="12" fill="#eef2ff" />
             <path d="M16 24H32M24 16V32" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" />
             <circle cx="24" cy="24" r="11" stroke="#4f46e5" stroke-width="2" stroke-dasharray="3 3" />
           </svg>
-          <h3 style="margin:0;font-size:1.02rem;font-weight:800;">1. Pick a Verified Task</h3>
-          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Choose from mobile games, app trials, signups, and daily surveys inside our GaintWall Offerwall.</p>
+          <h3 style="margin:0;font-size:1.02rem;font-weight:800;">1. Choose a Task</h3>
+          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Pick games, app trials, signups, or surveys inside your GaintWall Offerwall dashboard.</p>
         </div>
 
         <div class="step-card">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <rect width="48" height="48" rx="12" fill="#fffbeb" />
             <path d="M24 12L34 20L24 36L14 20L24 12Z" fill="#d97706" fill-opacity="0.2" stroke="#d97706" stroke-width="2.3" stroke-linejoin="round" />
           </svg>
-          <h3 style="margin:0;font-size:1.02rem;font-weight:800;">2. Earn Gems Automatically</h3>
-          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Once completed, our SHA-256 server postback credits Gems to your balance within seconds.</p>
+          <h3 style="margin:0;font-size:1.02rem;font-weight:800;">2. Collect Gems</h3>
+          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Once verified, our encrypted postback credits Gems to your account balance within seconds.</p>
         </div>
 
         <div class="step-card">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <rect width="48" height="48" rx="12" fill="#ecfdf5" />
             <rect x="12" y="16" width="24" height="16" rx="4" stroke="#059669" stroke-width="2.3" />
             <circle cx="24" cy="24" r="3" fill="#059669" />
           </svg>
-          <h3 style="margin:0;font-size:1.02rem;font-weight:800;">3. Cash Out Instantly</h3>
+          <h3 style="margin:0;font-size:1.02rem;font-weight:800;">3. Cash Out Fast</h3>
           <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Redeem starting from 50 Gems directly to bKash, Nagad, Rocket, or Binance Pay / USDT.</p>
         </div>
       </div>
     </section>
 
-    <!-- Supported Payout Partners -->
+    <!-- Supported Payout Partners (Real Logos) -->
     <section id="cashout-rails" class="section-wrap" style="padding-top:8px;">
       <div class="section-head">
-        <h2 class="section-title">Fast &amp; Trusted Cashout Methods</h2>
-        <p class="section-desc">Zero hidden fees on local mobile wallets and Binance Pay transfers.</p>
+        <h2 class="section-title">Trusted Cashout Partners</h2>
+        <p class="section-desc">Withdraw smoothly to Bangladesh mobile wallets and global Binance crypto.</p>
       </div>
       <div class="payout-showcase-grid">
         <div class="payout-partner-card">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="method-badge bg-bkash">bK</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="/assets/pay_bkash.png" alt="bKash logo" class="pay-logo-img" />
             <div>
               <div style="font-weight:800;">bKash</div>
-              <div class="mono" style="font-size:0.75rem;color:var(--emerald);">1 Gem = ৳1 BDT</div>
+              <div style="font-size:0.75rem;color:var(--emerald);font-weight:700;">Mobile Wallet</div>
             </div>
           </div>
           <div style="font-size:0.8rem;color:var(--text-secondary);">Min Cashout: <strong class="mono">50 Gems</strong></div>
         </div>
 
         <div class="payout-partner-card">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="method-badge bg-nagad">Ng</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="/assets/pay_nagad.png" alt="Nagad logo" class="pay-logo-img" />
             <div>
               <div style="font-weight:800;">Nagad</div>
-              <div class="mono" style="font-size:0.75rem;color:var(--emerald);">1 Gem = ৳1 BDT</div>
+              <div style="font-size:0.75rem;color:var(--emerald);font-weight:700;">Mobile Wallet</div>
             </div>
           </div>
           <div style="font-size:0.8rem;color:var(--text-secondary);">Min Cashout: <strong class="mono">50 Gems</strong></div>
         </div>
 
         <div class="payout-partner-card">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="method-badge bg-rocket">Rk</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="/assets/pay_rocket.png" alt="Rocket logo" class="pay-logo-img" />
             <div>
               <div style="font-weight:800;">Rocket</div>
-              <div class="mono" style="font-size:0.75rem;color:var(--emerald);">1 Gem = ৳1 BDT</div>
+              <div style="font-size:0.75rem;color:var(--emerald);font-weight:700;">Mobile Banking</div>
             </div>
           </div>
           <div style="font-size:0.8rem;color:var(--text-secondary);">Min Cashout: <strong class="mono">50 Gems</strong></div>
         </div>
 
         <div class="payout-partner-card">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="method-badge bg-binance">BN</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="/assets/pay_binance.svg" alt="Binance logo" class="pay-logo-img" style="background:#181a20;border-color:#181a20;" />
             <div>
               <div style="font-weight:800;">Binance USDT</div>
-              <div class="mono" style="font-size:0.75rem;color:var(--emerald);">120 Gems = 1 USDT</div>
+              <div style="font-size:0.75rem;color:var(--emerald);font-weight:700;">Crypto Payout</div>
             </div>
           </div>
           <div style="font-size:0.8rem;color:var(--text-secondary);">Pay ID / BEP20 / TRC20</div>
@@ -246,11 +277,11 @@
       </div>
     </section>
 
-    <!-- Featured Preview -->
+    <!-- Categories Preview -->
     <section id="preview-offers" class="section-wrap" style="padding-top:8px;">
       <div class="section-head">
-        <h2 class="section-title">Popular Reward Categories</h2>
-        <p class="section-desc">Sign in above to unlock live tasks tailored to your device and country.</p>
+        <h2 class="section-title">Popular Earning Categories</h2>
+        <p class="section-desc">Create a free account to unlock personalized tasks for your device.</p>
       </div>
       <div class="offers-grid">
         <div class="offer-card">
@@ -262,8 +293,8 @@
             </div>
           </div>
           <div class="offer-footer">
-            <span class="reward-chip mono">Up to 550+ Gems</span>
-            <a href="#hero-auth-card" class="btn btn-outline btn-sm">Unlock</a>
+            <span class="reward-chip mono">High Rewards</span>
+            <button type="button" class="btn btn-outline btn-sm btn-open-auth-signup">Unlock</button>
           </div>
         </div>
 
@@ -276,8 +307,8 @@
             </div>
           </div>
           <div class="offer-footer">
-            <span class="reward-chip mono">15 – 120 Gems</span>
-            <a href="#hero-auth-card" class="btn btn-outline btn-sm">Unlock</a>
+            <span class="reward-chip mono">Fast Credit</span>
+            <button type="button" class="btn btn-outline btn-sm btn-open-auth-signup">Unlock</button>
           </div>
         </div>
 
@@ -290,8 +321,8 @@
             </div>
           </div>
           <div class="offer-footer">
-            <span class="reward-chip mono">25 – 200 Gems</span>
-            <a href="#hero-auth-card" class="btn btn-outline btn-sm">Unlock</a>
+            <span class="reward-chip mono">Daily Tasks</span>
+            <button type="button" class="btn btn-outline btn-sm btn-open-auth-signup">Unlock</button>
           </div>
         </div>
       </div>
@@ -300,7 +331,7 @@
     <footer class="pub-footer">
       <div class="pub-footer-inner">
         <div style="display:flex;align-items:center;gap:10px;">
-          <img src="/assets/logo.jpg" alt="PlayWallPoint logo" class="brand-logo-img" style="width:28px;height:28px;border-radius:8px;" />
+          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" style="width:30px;height:30px;" />
           <strong style="color:var(--text);">PlayWallPoint</strong>
           <span>• © 2026 All rights reserved.</span>
         </div>
@@ -311,6 +342,61 @@
     </footer>
   </div>
 
+  <!-- Clean Auth Modal (Used from Sign In / Sign Up Free buttons) -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:11px;">
+          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" style="width:42px;height:42px;" />
+          <div>
+            <div id="authModalTitle" class="brand-title" style="font-size:1.12rem;">PlayWallPoint</div>
+            <div class="brand-sub">Sign in or create a free account</div>
+          </div>
+        </div>
+        <button id="btnCloseAuthModal" type="button" class="btn btn-outline btn-sm" aria-label="Close">✕</button>
+      </div>
+
+      <button id="btnGoogleSignIn" type="button" class="btn btn-outline" style="width:100%;margin-bottom:14px;height:44px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <div style="display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--text-muted);font-size:0.75rem;font-weight:700;">
+        <span style="flex:1;height:1px;background:var(--border);"></span>
+        <span>OR USE EMAIL</span>
+        <span style="flex:1;height:1px;background:var(--border);"></span>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tabAuthLogin" type="button" class="auth-tab active">Sign In</button>
+        <button id="tabAuthSignup" type="button" class="auth-tab">Sign Up Free</button>
+      </div>
+
+      <form id="authForm">
+        <div id="authNameWrap" class="form-group hidden">
+          <label class="form-label" for="authName">Full Name</label>
+          <input id="authName" type="text" class="input" placeholder="e.g. Tanvir Ahmed" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authEmail">Email Address</label>
+          <input id="authEmail" type="email" class="input" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authPass">Password</label>
+          <input id="authPass" type="password" class="input" placeholder="Minimum 6 characters" required autocomplete="current-password" />
+        </div>
+        <button id="btnAuthSubmit" type="submit" class="btn btn-primary" style="width:100%;height:44px;">
+          Sign In &amp; Start Earning
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- ============================================================
        AUTHENTICATED DASHBOARD SHELL
        ============================================================ -->
@@ -318,7 +404,7 @@
     <aside class="sidebar" aria-label="Main navigation">
       <div>
         <div class="brand-mark">
-          <img src="/assets/logo.jpg" alt="PlayWallPoint logo" class="brand-logo-img" />
+          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" />
           <div>
             <div class="brand-title">PlayWallPoint</div>
             <div class="brand-sub">GaintWall Partner</div>
@@ -350,10 +436,6 @@
       </div>
 
       <div class="sidebar-footer">
-        <div style="background:var(--surface-muted);border-radius:10px;padding:10px 12px;font-size:0.78rem;">
-          <div style="color:var(--text-muted);font-weight:600;">Conversion Rate</div>
-          <div id="sidebarRateLabel" class="mono" style="font-weight:700;color:var(--text);margin-top:2px;">1 Gem = ৳1.00 BDT</div>
-        </div>
         <button id="btnSidebarSignOut" type="button" class="btn btn-outline btn-sm" style="width:100%;">
           <i data-lucide="log-out" style="width:15px;height:15px;"></i>
           <span>Sign Out</span>
@@ -365,14 +447,13 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-left">
-            <img src="/assets/logo.jpg" alt="PlayWallPoint logo" class="brand-logo-img mobile-brand-badge" style="width:34px;height:34px;" />
+            <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img mobile-brand-badge" style="width:34px;height:34px;" />
             <h1 id="pageTitle" class="page-heading">Earn Gems</h1>
           </div>
           <div class="topbar-right">
             <div class="balance-pill" title="Available Gems Balance">
               <i data-lucide="gem" style="width:15px;height:15px;"></i>
-              <span id="topGems" class="tabular">0.00</span>
-              <span id="topBdt" class="balance-bdt tabular">৳0.00</span>
+              <span id="topGems" class="tabular">0.00 Gems</span>
             </div>
             <button id="btnQuickCashout" type="button" class="btn btn-primary btn-sm">
               Cash Out
@@ -391,16 +472,14 @@
         <section id="scr-earn">
           <div class="dash-hero-banner">
             <div style="display:flex;align-items:center;gap:14px;">
-              <img src="/assets/logo.jpg" alt="PlayWallPoint" class="brand-logo-img" style="width:48px;height:48px;border-radius:14px;" />
+              <img src="/assets/logo.png" alt="PlayWallPoint" class="brand-logo-img" style="width:48px;height:48px;" />
               <div>
                 <div style="font-size:0.75rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.04em;">Active Rewards Hub</div>
                 <div id="dashGreeting" style="font-size:1.15rem;font-weight:800;color:var(--text);">Welcome back!</div>
-                <div style="font-size:0.82rem;color:var(--text-secondary);">Every completed task auto-credits Gems straight to your wallet.</div>
+                <div style="font-size:0.82rem;color:var(--text-secondary);">Complete tasks below and withdraw Gems anytime in Wallet.</div>
               </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="btnHeroWallet" type="button" class="btn btn-emerald btn-sm">Withdraw Balance</button>
-            </div>
+            <button id="btnHeroWallet" type="button" class="btn btn-emerald btn-sm">Withdraw Balance</button>
           </div>
 
           <div class="kpi-grid">
@@ -412,7 +491,7 @@
                 </span>
               </div>
               <div id="kpiGems" class="kpi-val tabular">0.00 Gems</div>
-              <div id="kpiGemsEquiv" class="kpi-sub tabular">≈ ৳0.00 BDT • $0.00 USDT</div>
+              <div class="kpi-sub">Ready for Cashout</div>
             </div>
 
             <div class="card kpi-card">
@@ -439,13 +518,13 @@
 
             <div class="card kpi-card">
               <div class="kpi-top">
-                <span class="kpi-label">Payout Rate</span>
-                <span class="kpi-icon" style="background:var(--surface-muted);color:var(--text);">
-                  <i data-lucide="arrow-right-left" style="width:17px;height:17px;"></i>
+                <span class="kpi-label">Account Status</span>
+                <span class="kpi-icon" style="background:var(--emerald-soft);color:var(--emerald);">
+                  <i data-lucide="shield-check" style="width:17px;height:17px;"></i>
                 </span>
               </div>
-              <div id="kpiRate" class="kpi-val tabular">1 Gem = ৳1</div>
-              <div id="kpiUsdtRate" class="kpi-sub tabular">120 Gems = 1.00 USDT</div>
+              <div class="kpi-val">Verified</div>
+              <div class="kpi-sub">Postback Active</div>
             </div>
           </div>
 
@@ -493,13 +572,13 @@
               </div>
 
               <div id="offersEmptyState" class="hidden" style="text-align:center;padding:34px 16px;border:1px dashed var(--border-strong);border-radius:14px;background:var(--bg);">
-                <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="margin-bottom:10px;">
+                <svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true" style="margin-bottom:10px;">
                   <rect width="52" height="52" rx="14" fill="#eef2ff" />
                   <path d="M26 14L36 22L26 38L16 22L26 14Z" stroke="#4f46e5" stroke-width="2.2" stroke-linejoin="round" />
                 </svg>
-                <h3 id="offersEmptyTitle" style="margin:0 0 6px;font-size:1rem;font-weight:800;">Launch GaintWall Offerwall</h3>
+                <h3 id="offersEmptyTitle" style="margin:0 0 6px;font-size:1rem;font-weight:800;">Open Full GaintWall Offerwall</h3>
                 <p id="offersEmptyDesc" style="margin:0 0 14px;font-size:0.84rem;color:var(--text-secondary);max-width:520px;margin-left:auto;margin-right:auto;">
-                  Open the full GaintWall Offerwall to view all available tasks for your region and start earning Gems instantly.
+                  View all available tasks tailored to your device and start earning Gems automatically.
                 </p>
                 <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
                   <button id="btnSwitchToFrame" type="button" class="btn btn-primary btn-sm">Open Full Offerwall</button>
@@ -524,38 +603,38 @@
           </div>
         </section>
 
-        <!-- SCREEN 2: WALLET & WITHDRAW -->
+        <!-- SCREEN 2: WALLET & WITHDRAW (ONLY place showing BDT/USDT conversion rates) -->
         <section id="scr-wallet" class="hidden">
           <div class="two-col">
             <div class="card">
               <h2 style="margin:0 0 4px;font-size:1.1rem;font-weight:800;">Withdraw Earnings</h2>
-              <p style="margin:0 0 18px;font-size:0.83rem;color:var(--text-secondary);">Instant request verification. Payouts processed to Bangladesh mobile wallets &amp; Binance.</p>
+              <p style="margin:0 0 18px;font-size:0.83rem;color:var(--text-secondary);">Select your payout method and enter Gems to convert into BDT or USDT.</p>
 
               <div class="form-label">Select Payout Method</div>
               <div class="method-grid" id="withdrawMethodsGrid">
                 <button type="button" class="method-card active" data-method="bkash">
-                  <span class="method-badge bg-bkash">bK</span>
+                  <img src="/assets/pay_bkash.png" alt="bKash logo" class="pay-logo-img" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">bKash</div>
-                    <div style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
+                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
                   </div>
                 </button>
                 <button type="button" class="method-card" data-method="nagad">
-                  <span class="method-badge bg-nagad">Ng</span>
+                  <img src="/assets/pay_nagad.png" alt="Nagad logo" class="pay-logo-img" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">Nagad</div>
-                    <div style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
+                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
                   </div>
                 </button>
                 <button type="button" class="method-card" data-method="rocket">
-                  <span class="method-badge bg-rocket">Rk</span>
+                  <img src="/assets/pay_rocket.png" alt="Rocket logo" class="pay-logo-img" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">Rocket</div>
-                    <div style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
+                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
                   </div>
                 </button>
                 <button type="button" class="method-card" data-method="binance">
-                  <span class="method-badge bg-binance">BN</span>
+                  <img src="/assets/pay_binance.svg" alt="Binance logo" class="pay-logo-img" style="background:#181a20;border-color:#181a20;" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">Binance USDT</div>
                     <div id="binanceRateHint" style="font-size:0.74rem;color:var(--text-muted);">120 Gems = 1 USDT</div>
@@ -675,7 +754,7 @@
             <div class="card">
               <h2 style="margin:0 0 16px;font-size:1.1rem;font-weight:800;">Account Details</h2>
               <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
-                <img id="profAvatar" src="/assets/logo.jpg" alt="Profile avatar" style="width:56px;height:56px;border-radius:14px;object-fit:cover;border:1px solid var(--border);" />
+                <img id="profAvatar" src="/assets/logo.png" alt="Profile avatar" style="width:56px;height:56px;border-radius:14px;object-fit:contain;" />
                 <div style="min-width:0;">
                   <div id="profName" style="font-size:1.05rem;font-weight:800;">—</div>
                   <div id="profEmail" style="font-size:0.84rem;color:var(--text-secondary);">—</div>
@@ -702,7 +781,7 @@
                 <li>Always click an offer using your logged-in PlayWallPoint account so your unique Tracking UID is attached automatically.</li>
                 <li>Do not use VPNs, proxies, or emulators while completing offers — GaintWall automatically rejects mismatched IPs or reversed conversions.</li>
                 <li>Approved offers credit Gems instantly via verified SHA-256 Server Postback.</li>
-                <li>bKash, Nagad &amp; Rocket payouts convert at your live rate (<strong class="mono">1 Gem = ৳1 BDT</strong>).</li>
+                <li>Visit the Wallet &amp; Cashout tab anytime to see live exchange rates and request bKash, Nagad, Rocket, or Binance payouts.</li>
               </ul>
             </div>
           </div>
@@ -710,7 +789,6 @@
       </main>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
     <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
       <button type="button" class="mob-nav-btn active" data-screen="earn">
         <i data-lucide="compass" style="width:19px;height:19px;"></i>
@@ -736,7 +814,7 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
         <div style="display:flex;gap:12px;align-items:center;">
-          <img id="omIcon" src="/assets/logo.jpg" alt="" class="offer-logo" />
+          <img id="omIcon" src="/assets/logo.png" alt="" class="offer-logo" />
           <div>
             <h3 id="omTitle" style="margin:0;font-size:1.05rem;font-weight:800;">Offer</h3>
             <span id="omBadge" class="badge badge-emerald" style="margin-top:4px;">+0 Gems</span>

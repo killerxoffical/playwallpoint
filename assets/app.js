@@ -143,20 +143,17 @@ function renderBalanceAndRates() {
   const bdtRate = Number(state.payoutCfg.gemToBdt || 1);
   const usdtRate = Number(state.payoutCfg.gemsPerUsdt || 120);
 
-  const bdtVal = (gems * bdtRate).toFixed(2);
-  const usdtVal = (gems / usdtRate).toFixed(2);
+  if ($('topGems')) $('topGems').textContent = `${fmtGems(gems)} Gems`;
+  if ($('kpiGems')) $('kpiGems').textContent = `${fmtGems(gems)} Gems`;
+  if ($('kpiEarned')) $('kpiEarned').textContent = `${fmtGems(earned)} Gems`;
+  if ($('kpiCompleted')) $('kpiCompleted').textContent = String(completed);
 
-  $('topGems').textContent = fmtGems(gems);
-  $('topBdt').textContent = `৳${bdtVal}`;
-  $('kpiGems').textContent = `${fmtGems(gems)} Gems`;
-  $('kpiGemsEquiv').textContent = `≈ ৳${bdtVal} BDT • $${usdtVal} USDT`;
-  $('kpiEarned').textContent = `${fmtGems(earned)} Gems`;
-  $('kpiCompleted').textContent = String(completed);
-  $('kpiRate').textContent = `1 Gem = ৳${bdtRate}`;
-  $('kpiUsdtRate').textContent = `${usdtRate} Gems = 1.00 USDT`;
-  $('sidebarRateLabel').textContent = `1 Gem = ৳${bdtRate.toFixed(2)} BDT`;
-  $('binanceRateHint').textContent = `${usdtRate} Gems = 1 USDT`;
-  $('wdAvailGems').textContent = `${fmtGems(gems)} Gems`;
+  // Rates ONLY inside Withdraw screen
+  document.querySelectorAll('.wd-bdt-rate-hint').forEach((el) => {
+    el.textContent = `1 Gem = ৳${bdtRate} BDT`;
+  });
+  if ($('binanceRateHint')) $('binanceRateHint').textContent = `${usdtRate} Gems = 1 USDT`;
+  if ($('wdAvailGems')) $('wdAvailGems').textContent = `${fmtGems(gems)} Gems`;
 
   updateWithdrawPreview();
 }
@@ -225,9 +222,9 @@ function renderOffers() {
       $('offersEmptyTitle').textContent = 'No Matching Offers';
       $('offersEmptyDesc').textContent = 'Try another search term or switch the category filter.';
     } else {
-      $('offersEmptyTitle').textContent = 'GaintWall Offerwall Ready';
+      $('offersEmptyTitle').textContent = 'Open Full GaintWall Offerwall';
       $('offersEmptyDesc').textContent =
-        'Configure GAINTWALL_OFFERS_ENDPOINT & GAINTWALL_API_KEY in Netlify Environment Variables to display native offer cards here, or open Full Offerwall View.';
+        'Launch the full GaintWall Offerwall to view all available tasks tailored to your device and earn Gems automatically.';
     }
     return;
   }
@@ -491,29 +488,52 @@ document.querySelectorAll('[data-screen]').forEach((el) => {
 $('btnQuickCashout').addEventListener('click', () => switchScreen('wallet'));
 if ($('btnHeroWallet')) $('btnHeroWallet').addEventListener('click', () => switchScreen('wallet'));
 
-$('tabAuthLogin').addEventListener('click', () => {
-  state.isSignup = false;
-  $('tabAuthLogin').classList.add('active');
-  $('tabAuthSignup').classList.remove('active');
-  $('authNameWrap').classList.add('hidden');
-  $('btnAuthSubmit').textContent = 'Sign In to PlayWallPoint';
-});
+function openAuthModal(signup = false) {
+  setAuthMode(signup);
+  const m = $('authModal');
+  if (m) m.classList.remove('hidden');
+}
 
-$('tabAuthSignup').addEventListener('click', () => {
-  state.isSignup = true;
-  $('tabAuthSignup').classList.add('active');
-  $('tabAuthLogin').classList.remove('active');
-  $('authNameWrap').classList.remove('hidden');
-  $('btnAuthSubmit').textContent = 'Create Free Account';
-});
+function closeAuthModal() {
+  const m = $('authModal');
+  if (m) m.classList.add('hidden');
+}
 
-$('btnGoogleSignIn').addEventListener('click', async () => {
+function setAuthMode(signup) {
+  state.isSignup = Boolean(signup);
+  $('tabAuthLogin').classList.toggle('active', !state.isSignup);
+  $('tabAuthSignup').classList.toggle('active', state.isSignup);
+  $('authNameWrap').classList.toggle('hidden', !state.isSignup);
+  $('btnAuthSubmit').textContent = state.isSignup ? 'Create Free Account' : 'Sign In & Start Earning';
+}
+
+$('tabAuthLogin').addEventListener('click', () => setAuthMode(false));
+$('tabAuthSignup').addEventListener('click', () => setAuthMode(true));
+
+if ($('btnNavSignIn')) $('btnNavSignIn').addEventListener('click', () => openAuthModal(false));
+if ($('btnNavStart')) $('btnNavStart').addEventListener('click', () => openAuthModal(true));
+if ($('btnHeroStart')) $('btnHeroStart').addEventListener('click', () => openAuthModal(true));
+document.querySelectorAll('.btn-open-auth-signup').forEach((b) => {
+  b.addEventListener('click', () => openAuthModal(true));
+});
+if ($('btnCloseAuthModal')) $('btnCloseAuthModal').addEventListener('click', closeAuthModal);
+if ($('authModal')) {
+  $('authModal').addEventListener('click', (e) => {
+    if (e.target === $('authModal')) closeAuthModal();
+  });
+}
+
+async function handleGoogleAuth() {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
+    closeAuthModal();
   } catch (err) {
     showToast(err.message || 'Google Sign-In failed', 'error');
   }
-});
+}
+
+$('btnGoogleSignIn').addEventListener('click', handleGoogleAuth);
+if ($('btnHeroGoogle')) $('btnHeroGoogle').addEventListener('click', handleGoogleAuth);
 
 $('authForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -663,6 +683,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   $('authView').classList.add('hidden');
+  closeAuthModal();
   $('appShell').classList.remove('hidden');
   refreshIcons();
 
