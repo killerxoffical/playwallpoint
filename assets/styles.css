@@ -1110,7 +1110,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 }
 
 .topbar-inner {
-  max-width: 1580px;
+  max-width: 100%;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -1343,7 +1343,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 
 .content-container {
   width: 100%;
-  max-width: 1580px;
+  max-width: 100%;
   margin: 0 auto;
   padding: 16px;
 }
@@ -2292,16 +2292,17 @@ tr:last-child td { border-bottom: none; }
    WORDMARK LOGO & COMPACT FAIR PLAY + PRIVACY POLICY MODAL
    ============================================================ */
 .brand-wordmark-nav {
-  height: 36px;
+  height: 40px;
   width: auto;
+  max-width: 175px;
   display: block;
   object-fit: contain;
 }
 
 .brand-wordmark-sidebar {
-  width: 100%;
-  max-width: 194px;
-  height: auto;
+  height: 42px;
+  width: auto;
+  max-width: 172px;
   display: block;
   object-fit: contain;
   margin: 0 auto;

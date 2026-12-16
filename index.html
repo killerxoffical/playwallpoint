@@ -507,7 +507,7 @@
   <div id="appShell" class="app-shell hidden">
     <aside class="sidebar" aria-label="Main navigation">
       <div>
-        <div class="brand-mark" style="justify-content:center;padding:6px 4px 16px;">
+        <div class="brand-mark" style="justify-content:center;padding:8px 10px 18px;">
           <img src="/assets/logo_wordmark.png" alt="PlayWallPoint" class="brand-wordmark-sidebar" />
         </div>
 
@@ -646,14 +646,6 @@
                 <div style="font-size:0.96rem;font-weight:800;color:#059669;">Active</div>
               </div>
             </div>
-          </div>
-
-          <div class="fairplay-strip" role="alert">
-            <div class="fairplay-strip-left">
-              <i data-lucide="shield-alert" style="width:17px;height:17px;color:#e11d48;flex-shrink:0;"></i>
-              <span><strong>Fair Play Notice:</strong> VPN, Proxy, Emulators, Multiple Accounts, Hacks or Glitches = <strong>Permanent Account Ban</strong> &amp; payout forfeiture.</span>
-            </div>
-            <button type="button" class="fairplay-strip-btn js-open-policy">Privacy Policy &amp; Rules →</button>
           </div>
 
           <div id="earnCatalogView">
@@ -985,14 +977,6 @@
             </div>
           </div>
 
-          <div class="fairplay-strip" role="alert">
-            <div class="fairplay-strip-left">
-              <i data-lucide="alert-triangle" style="width:17px;height:17px;color:#e11d48;flex-shrink:0;"></i>
-              <span><strong>Referral Rules:</strong> Self-referrals, VPNs, fake accounts, or glitches void all 10% bonuses &amp; cause permanent ban.</span>
-            </div>
-            <button type="button" class="fairplay-strip-btn js-open-policy">Read Full Policy →</button>
-          </div>
-
           <div class="card" style="margin-bottom:18px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
               <h3 style="margin:0;font-size:1.05rem;font-weight:800;">Recent Referrals</h3>
@@ -1276,20 +1260,19 @@
             </div>
           </div>
 
-          <!-- Fair Play Rules & Account Actions -->
+          <!-- Account Actions & Policy Link -->
           <div class="card">
-            <div class="fairplay-strip" style="margin-bottom:14px;">
-              <div class="fairplay-strip-left">
-                <i data-lucide="shield-alert" style="width:17px;height:17px;color:#e11d48;flex-shrink:0;"></i>
-                <span><strong>Zero-Tolerance Ban Policy:</strong> No VPN, Proxy, Emulators, Hacks, Glitches, or Multiple Accounts allowed.</span>
-              </div>
-              <button type="button" class="fairplay-strip-btn js-open-policy">Privacy Policy &amp; Terms →</button>
-            </div>
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-              <a href="#" class="btn-support-tg js-tg-support">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
-                <span>Contact Telegram Support</span>
-              </a>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <a href="#" class="btn-support-tg js-tg-support">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
+                  <span>Contact Telegram Support</span>
+                </a>
+                <button type="button" class="btn btn-outline js-open-policy">
+                  <i data-lucide="file-text" style="width:15px;height:15px;"></i>
+                  <span>Privacy Policy &amp; Rules</span>
+                </button>
+              </div>
               <button id="btnProfSignOut" type="button" class="btn btn-danger">
                 <i data-lucide="log-out" style="width:16px;height:16px;"></i>
                 <span>Sign Out</span>
