@@ -1,10 +1,11 @@
 'use strict';
 
+const crypto = require('crypto');
 const { sanitizeKey, roundGems, rtdbRequest, rtdbTransaction, verifyFirebaseIdToken } = require('./_firebase');
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Pin',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Content-Type': 'application/json',
 };
@@ -17,31 +18,46 @@ function jsonResp(statusCode, payload) {
   };
 }
 
-async function requireAdmin(event) {
+function timingSafeStrEqual(a, b) {
+  const s1 = String(a || '').trim();
+  const s2 = String(b || '').trim();
+  if (!s1 || s1.length !== s2.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(s1, 'utf8'), Buffer.from(s2, 'utf8'));
+}
+
+async function requireAdmin(event, parsedBody = {}) {
+  const expectedPin = String(process.env.ADMIN_PIN || '5449').trim();
+  const providedPin =
+    (event.headers && (event.headers['x-admin-pin'] || event.headers['X-Admin-Pin'])) ||
+    parsedBody.pin ||
+    '';
+
+  if (providedPin && timingSafeStrEqual(providedPin, expectedPin)) {
+    return { uid: 'pin_admin', email: 'Admin (PIN)' };
+  }
+
   const authHeader = event.headers && (event.headers.authorization || event.headers.Authorization);
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    const e = new Error('Missing auth token');
-    e.status = 401;
-    throw e;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const caller = await verifyFirebaseIdToken(authHeader.slice(7));
+    const uid = sanitizeKey(caller.uid);
+
+    const allowList = String(process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const isEnvAdmin = caller.email && allowList.includes(caller.email.toLowerCase());
+    const admRes = await rtdbRequest(`admins/${uid}`);
+    const isDbAdmin = admRes.data === true;
+
+    if (isEnvAdmin || isDbAdmin) {
+      return { ...caller, uid };
+    }
   }
-  const caller = await verifyFirebaseIdToken(authHeader.slice(7));
-  const uid = sanitizeKey(caller.uid);
 
-  const allowList = String(process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-
-  const isEnvAdmin = caller.email && allowList.includes(caller.email.toLowerCase());
-  const admRes = await rtdbRequest(`admins/${uid}`);
-  const isDbAdmin = admRes.data === true;
-
-  if (!isEnvAdmin && !isDbAdmin) {
-    const e = new Error('Admin privileges required');
-    e.status = 403;
-    throw e;
-  }
-  return { ...caller, uid };
+  const e = new Error('Invalid Admin PIN or credentials');
+  e.status = 401;
+  throw e;
 }
 
 exports.handler = async (event) => {
@@ -53,10 +69,30 @@ exports.handler = async (event) => {
   }
 
   try {
-    const admin = await requireAdmin(event);
     const body = JSON.parse(event.body || '{}');
+    const admin = await requireAdmin(event, body);
     const action = String(body.action || '').trim();
     const now = Date.now();
+
+    if (action === 'verify_pin') {
+      return jsonResp(200, { ok: true, admin: admin.email });
+    }
+
+    if (action === 'fetch_admin_data') {
+      const [usersRes, wdRes, pbRes, setRes] = await Promise.all([
+        rtdbRequest('users'),
+        rtdbRequest('withdrawals'),
+        rtdbRequest('postbacks'),
+        rtdbRequest('settings'),
+      ]);
+      return jsonResp(200, {
+        ok: true,
+        users: usersRes.data && typeof usersRes.data === 'object' ? usersRes.data : {},
+        withdrawals: wdRes.data && typeof wdRes.data === 'object' ? wdRes.data : {},
+        postbacks: pbRes.data && typeof pbRes.data === 'object' ? pbRes.data : {},
+        settings: setRes.data && typeof setRes.data === 'object' ? setRes.data : {},
+      });
+    }
 
     if (action === 'approve_withdraw' || action === 'reject_withdraw') {
       const wid = sanitizeKey(body.withdrawId);
@@ -70,7 +106,7 @@ exports.handler = async (event) => {
         const next = {
           ...wd,
           status: action === 'approve_withdraw' ? 'paid' : 'rejected',
-          adminNote: note || (action === 'approve_withdraw' ? 'Paid by Admin (NET 30)' : 'Rejected & refunded'),
+          adminNote: note || (action === 'approve_withdraw' ? 'Paid by Admin (NET 30)' : 'Cancelled & refunded by Admin'),
           processedBy: admin.email || admin.uid,
           processedAt: now,
           updatedAt: now,
@@ -108,7 +144,7 @@ exports.handler = async (event) => {
           body: {
             id: `${wid}_refund`,
             type: 'refund',
-            offerName: `Refund: ${wdData.methodLabel} Withdrawal`,
+            offerName: `Refund: ${wdData.methodLabel} Withdrawal Cancelled`,
             gems: wdGems,
             status: 'approved',
             createdAt: now,
@@ -121,18 +157,28 @@ exports.handler = async (event) => {
 
     if (action === 'adjust_user_gems') {
       const targetUid = sanitizeKey(body.targetUid);
+      const setExact = Boolean(body.setExact);
       const delta = roundGems(body.delta);
-      const reason = String(body.reason || 'Admin balance adjustment').trim().slice(0, 120);
-      if (!targetUid || !delta) {
-        return jsonResp(400, { ok: false, error: 'targetUid and non-zero delta required' });
+      const exactGems = roundGems(body.exactGems);
+      const reason = String(body.reason || 'Admin balance adjustment').trim().slice(0, 140);
+      if (!targetUid || (!setExact && !delta) || (setExact && exactGems < 0)) {
+        return jsonResp(400, { ok: false, error: 'Valid targetUid and amount required' });
       }
 
+      let appliedDelta = delta;
       let nextBalance = 0;
       await rtdbTransaction(`users/${targetUid}`, (user) => {
         const u = user && typeof user === 'object' ? { ...user } : { uid: targetUid };
-        nextBalance = roundGems(Math.max(0, (Number(u.gems) || 0) + delta));
+        const cur = Number(u.gems) || 0;
+        if (setExact) {
+          nextBalance = Math.max(0, exactGems);
+          appliedDelta = roundGems(nextBalance - cur);
+        } else {
+          nextBalance = roundGems(Math.max(0, cur + delta));
+          appliedDelta = roundGems(nextBalance - cur);
+        }
         u.gems = nextBalance;
-        if (delta > 0) u.totalEarned = roundGems((Number(u.totalEarned) || 0) + delta);
+        if (appliedDelta > 0) u.totalEarned = roundGems((Number(u.totalEarned) || 0) + appliedDelta);
         u.updatedAt = now;
         return u;
       });
@@ -144,21 +190,50 @@ exports.handler = async (event) => {
           id: hid,
           type: 'admin_adjust',
           offerName: reason,
-          gems: delta,
+          gems: appliedDelta,
           status: 'approved',
           createdAt: now,
         },
       });
 
-      return jsonResp(200, { ok: true, gems: nextBalance });
+      return jsonResp(200, { ok: true, gems: nextBalance, delta: appliedDelta });
     }
 
     if (action === 'toggle_ban') {
       const targetUid = sanitizeKey(body.targetUid);
       const banned = Boolean(body.banned);
+      const banReason = String(body.banReason || '').trim().slice(0, 220);
       if (!targetUid) return jsonResp(400, { ok: false, error: 'Missing targetUid' });
-      await rtdbRequest(`users/${targetUid}`, { method: 'PATCH', body: { banned, updatedAt: now } });
+      await rtdbRequest(`users/${targetUid}`, {
+        method: 'PATCH',
+        body: {
+          banned,
+          banReason: banned ? (banReason || 'Account suspended by administrator') : '',
+          bannedAt: banned ? now : null,
+          updatedAt: now,
+        },
+      });
       return jsonResp(200, { ok: true, banned });
+    }
+
+    if (action === 'update_user_profile') {
+      const targetUid = sanitizeKey(body.targetUid);
+      if (!targetUid) return jsonResp(400, { ok: false, error: 'Missing targetUid' });
+      const patch = { updatedAt: now };
+      if (typeof body.name === 'string' && body.name.trim()) patch.name = body.name.trim().slice(0, 80);
+      if (typeof body.email === 'string' && body.email.trim()) patch.email = body.email.trim().slice(0, 120);
+      if (body.pendingWithdrawGems !== undefined && Number.isFinite(Number(body.pendingWithdrawGems))) {
+        patch.pendingWithdrawGems = roundGems(Math.max(0, Number(body.pendingWithdrawGems)));
+      }
+      await rtdbRequest(`users/${targetUid}`, { method: 'PATCH', body: patch });
+      return jsonResp(200, { ok: true });
+    }
+
+    if (action === 'delete_user') {
+      const targetUid = sanitizeKey(body.targetUid);
+      if (!targetUid) return jsonResp(400, { ok: false, error: 'Missing targetUid' });
+      await rtdbRequest(`users/${targetUid}`, { method: 'DELETE' });
+      return jsonResp(200, { ok: true });
     }
 
     if (action === 'save_settings') {
@@ -173,12 +248,42 @@ exports.handler = async (event) => {
       return jsonResp(200, { ok: true });
     }
 
+    if (action === 'push_site_update') {
+      const updateVersion = String(body.updateVersion || 'v1.1').trim().slice(0, 40);
+      const updateTitle = String(body.updateTitle || 'New Update Available!').trim().slice(0, 100);
+      const updateMessage = String(body.updateMessage || 'We have released a fresh update with performance improvements and new offers. Tap Update Now to refresh.').trim().slice(0, 400);
+      const updateId = String(now);
+      await rtdbRequest('settings/platform', {
+        method: 'PATCH',
+        body: {
+          updateId,
+          updateVersion,
+          updateTitle,
+          updateMessage,
+          updatePushedAt: now,
+          updatedAt: now,
+        },
+      });
+      return jsonResp(200, { ok: true, updateId, updateVersion });
+    }
+
+    if (action === 'clear_site_update') {
+      await rtdbRequest('settings/platform', {
+        method: 'PATCH',
+        body: {
+          updateId: '',
+          updatedAt: now,
+        },
+      });
+      return jsonResp(200, { ok: true });
+    }
+
     return jsonResp(400, { ok: false, error: 'Unknown action' });
   } catch (err) {
     if (err.status) return jsonResp(err.status, { ok: false, error: err.message });
     if (err.message === 'WITHDRAW_NOT_FOUND') return jsonResp(404, { ok: false, error: 'Withdrawal record not found' });
     if (err.message === 'ALREADY_PROCESSED') return jsonResp(409, { ok: false, error: 'Withdrawal already processed' });
     console.error('[Admin Action Error]:', err);
-    return jsonResp(500, { ok: false, error: 'Admin action failed' });
+    return jsonResp(500, { ok: false, error: err.message || 'Admin action failed' });
   }
 };

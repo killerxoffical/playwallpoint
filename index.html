@@ -546,7 +546,27 @@
           <div class="topbar-left">
             <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img mobile-brand-badge" style="width:34px;height:34px;" />
             <h1 id="pageTitle" class="page-heading">Earn</h1>
+            <span class="topbar-live-pill">GaintWall Live</span>
           </div>
+
+          <nav class="topbar-center" aria-label="Quick navigation">
+            <button type="button" class="topbar-tab active" data-screen="earn">
+              <i data-lucide="compass" style="width:15px;height:15px;"></i>
+              <span>Earn</span>
+            </button>
+            <button type="button" class="topbar-tab" data-screen="wallet">
+              <i data-lucide="wallet" style="width:15px;height:15px;"></i>
+              <span>Cashout</span>
+            </button>
+            <button type="button" class="topbar-tab" data-screen="activity">
+              <i data-lucide="history" style="width:15px;height:15px;"></i>
+              <span>Activity</span>
+            </button>
+            <button type="button" class="topbar-tab" data-screen="profile">
+              <i data-lucide="user" style="width:15px;height:15px;"></i>
+              <span>Profile</span>
+            </button>
+          </nav>
 
           <div class="topbar-right">
             <a href="#" class="btn-support-tg js-tg-support" title="Telegram Support">
@@ -1001,6 +1021,71 @@
         <i data-lucide="external-link" style="width:16px;height:16px;"></i>
         <span>Start Offer &amp; Earn Gems</span>
       </a>
+    </div>
+  </div>
+
+  <!-- Maintenance Mode Full-Screen Overlay -->
+  <div id="maintenanceOverlay" class="sys-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="maintTitle">
+    <div class="sys-card">
+      <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:18px;">
+        <img src="/assets/logo.png" alt="PlayWallPoint" class="brand-logo-img" style="width:34px;height:34px;" />
+        <span class="display-font" style="font-size:1.12rem;font-weight:800;color:var(--text);">PlayWallPoint</span>
+      </div>
+      <div class="sys-icon-ring sys-icon-maint">
+        <i data-lucide="wrench" style="width:30px;height:30px;"></i>
+      </div>
+      <span id="maintEta" class="badge badge-amber" style="margin-bottom:10px;">Scheduled Maintenance</span>
+      <h2 id="maintTitle" class="display-font" style="margin:0 0 10px;font-size:1.45rem;font-weight:800;color:var(--text);">We're Upgrading PlayWallPoint</h2>
+      <p id="maintMsg" style="margin:0 0 22px;font-size:0.9rem;color:var(--text-secondary);line-height:1.6;">We are performing system upgrades to bring faster offer tracking and new rewards. Please check back shortly.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnMaintRefresh" type="button" class="btn btn-green">
+          <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
+          <span>Check Status</span>
+        </button>
+        <a href="#" class="btn-support-tg js-tg-support">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
+          <span>Telegram Support</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banned User Full-Screen Overlay -->
+  <div id="bannedOverlay" class="sys-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bannedTitle">
+    <div class="sys-card sys-danger">
+      <div class="sys-icon-ring sys-icon-ban">
+        <i data-lucide="shield-alert" style="width:30px;height:30px;"></i>
+      </div>
+      <span class="badge badge-rose" style="margin-bottom:10px;">Access Restricted</span>
+      <h2 id="bannedTitle" class="display-font" style="margin:0 0 10px;font-size:1.45rem;font-weight:800;color:var(--text);">Account Suspended</h2>
+      <p id="bannedReasonText" style="margin:0 0 14px;font-size:0.9rem;color:var(--text-secondary);line-height:1.6;">Your account has been suspended by an administrator due to a policy violation.</p>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:20px;">Account UID: <strong id="bannedUidText" class="mono">—</strong></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <a href="#" class="btn-support-tg js-tg-support">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
+          <span>Contact Support</span>
+        </a>
+        <button id="btnBannedSignOut" type="button" class="btn btn-outline">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Website Update Popup -->
+  <div id="siteUpdateModal" class="update-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+    <div class="sys-card" style="max-width:440px;">
+      <div class="sys-icon-ring sys-icon-update">
+        <i data-lucide="rocket" style="width:30px;height:30px;"></i>
+      </div>
+      <div style="margin-bottom:8px;">
+        <span id="updVersionPill" class="badge badge-emerald">New Update v1.1</span>
+      </div>
+      <h2 id="updTitle" class="display-font" style="margin:0 0 6px;font-size:1.38rem;font-weight:800;color:var(--text);">Update Available!</h2>
+      <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">A fresh version of PlayWallPoint is ready for you.</p>
+      <div id="updMessageBox" class="update-changelog-box">Performance improvements, smoother UI, and updated offerwall tracking.</div>
+      <button id="btnApplySiteUpdate" type="button" class="btn btn-green btn-lg" style="width:100%;">
+        <i data-lucide="refresh-cw" style="width:17px;height:17px;"></i>
+        <span>Update &amp; Refresh Now</span>
+      </button>
     </div>
   </div>
 

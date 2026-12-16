@@ -499,6 +499,7 @@ function attachListeners(user) {
         $('profAvatar').src = av;
         if ($('topAvatarImg')) $('topAvatarImg').src = av;
       }
+      syncBannedOverlay(user.uid, state.profile);
       renderBalanceAndRates();
     })
   );
@@ -518,15 +519,116 @@ function attachListeners(user) {
       if (s.payout) state.payoutCfg = { ...state.payoutCfg, ...s.payout };
       if (s.platform) {
         state.platformCfg = { ...state.platformCfg, ...s.platform };
-        const notice = (state.platformCfg.notice || '').trim();
-        $('siteNoticeBar').classList.toggle('hidden', !notice);
-        $('siteNoticeText').textContent = notice;
-        syncSupportLinks();
+        applyPlatformControls(state.platformCfg);
       }
       renderBalanceAndRates();
       updateWithdrawMethodUI();
     })
   );
+}
+
+function syncBannedOverlay(uid, profile) {
+  const ov = $('bannedOverlay');
+  if (!ov) return;
+  const isBanned = Boolean(profile && profile.banned);
+  ov.classList.toggle('hidden', !isBanned);
+  if (isBanned) {
+    if ($('bannedReasonText')) {
+      $('bannedReasonText').textContent =
+        (profile.banReason || '').trim() ||
+        'Your account has been suspended by an administrator due to a policy violation.';
+    }
+    if ($('bannedUidText')) $('bannedUidText').textContent = uid || '—';
+    refreshIcons();
+  }
+}
+
+function applyPlatformControls(p = {}) {
+  const notice = String(p.notice || '').trim();
+  if ($('siteNoticeBar')) $('siteNoticeBar').classList.toggle('hidden', !notice);
+  if ($('siteNoticeText')) $('siteNoticeText').textContent = notice;
+  syncSupportLinks();
+
+  // 1. Live Maintenance Mode
+  const maintOn = Boolean(p.maintenanceEnabled);
+  const maintOv = $('maintenanceOverlay');
+  if (maintOv) {
+    maintOv.classList.toggle('hidden', !maintOn);
+    if (maintOn) {
+      if ($('maintTitle')) $('maintTitle').textContent = String(p.maintenanceTitle || "We're Upgrading PlayWallPoint").trim();
+      if ($('maintMsg')) $('maintMsg').textContent = String(p.maintenanceMessage || 'We are performing scheduled upgrades for faster offer tracking and rewards. Please check back shortly.').trim();
+      if ($('maintEta')) $('maintEta').textContent = String(p.maintenanceEta || 'Scheduled Maintenance').trim();
+      refreshIcons();
+    }
+  }
+
+  // 2. Live Website Update Popup
+  const updId = String(p.updateId || '').trim();
+  const updModal = $('siteUpdateModal');
+  if (updModal && updId) {
+    let appliedId = '';
+    try { appliedId = localStorage.getItem('pwp_applied_update_id') || ''; } catch {}
+    if (appliedId !== updId) {
+      state.pendingUpdateId = updId;
+      if ($('updVersionPill')) $('updVersionPill').textContent = String(p.updateVersion || 'New Update').trim();
+      if ($('updTitle')) $('updTitle').textContent = String(p.updateTitle || 'Update Available!').trim();
+      if ($('updMessageBox')) $('updMessageBox').textContent = String(p.updateMessage || 'A fresh version of PlayWallPoint is ready. Tap Update Now to refresh and get the latest improvements.').trim();
+      updModal.classList.remove('hidden');
+      refreshIcons();
+    } else {
+      updModal.classList.add('hidden');
+    }
+  } else if (updModal) {
+    updModal.classList.add('hidden');
+  }
+}
+
+// Global settings watcher (works even before login for Maintenance, Support & Update Popup)
+onValue(ref(db, 'settings/platform'), (snap) => {
+  const p = snap.val();
+  if (p && typeof p === 'object') {
+    state.platformCfg = { ...state.platformCfg, ...p };
+    applyPlatformControls(state.platformCfg);
+  }
+});
+
+if ($('btnMaintRefresh')) {
+  $('btnMaintRefresh').addEventListener('click', () => {
+    window.location.reload();
+  });
+}
+
+if ($('btnBannedSignOut')) {
+  $('btnBannedSignOut').addEventListener('click', () => {
+    if ($('bannedOverlay')) $('bannedOverlay').classList.add('hidden');
+    signOut(auth);
+  });
+}
+
+if ($('btnApplySiteUpdate')) {
+  $('btnApplySiteUpdate').addEventListener('click', async () => {
+    const btn = $('btnApplySiteUpdate');
+    const updId = state.pendingUpdateId || String(state.platformCfg.updateId || Date.now());
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="refresh-cw" class="spin" style="width:17px;height:17px;"></i><span>Applying Update...</span>';
+    refreshIcons();
+    try { localStorage.setItem('pwp_applied_update_id', updId); } catch {}
+    try {
+      if (window.caches && typeof window.caches.keys === 'function') {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+    } catch {}
+    setTimeout(() => {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('v', updId);
+        window.location.replace(u.toString());
+      } catch {
+        window.location.reload();
+      }
+    }, 450);
+  });
 }
 
 // Navigation & Auth Event Listeners
