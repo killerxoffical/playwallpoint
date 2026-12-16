@@ -4,9 +4,13 @@ import {
   getAuth,
   onAuthStateChanged,
   GoogleAuthProvider,
+  EmailAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  reauthenticateWithCredential,
+  updatePassword,
+  sendPasswordResetEmail,
   updateProfile,
   signOut,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -64,8 +68,31 @@ const state = {
   wdMethod: 'bkash',
   history: [],
   actFilter: 'all',
+  referralCode: '',
+  referralsList: [],
+  referralEarnings: [],
+  refListPage: 1,
+  refEarnPage: 1,
   unsubs: [],
 };
+
+const REF_PAGE_SIZE = 10;
+
+// Capture incoming ?ref=CODE from invite URL
+try {
+  const sp = new URLSearchParams(window.location.search);
+  const incomingRef = (sp.get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+  if (incomingRef) {
+    localStorage.setItem('pwp_ref_code', incomingRef);
+  }
+  const activeRef = localStorage.getItem('pwp_ref_code') || '';
+  if (activeRef) {
+    const b = document.getElementById('signupRefBanner');
+    const t = document.getElementById('signupRefCodeTxt');
+    if (b) b.classList.remove('hidden');
+    if (t) t.textContent = activeRef;
+  }
+} catch {}
 
 const $ = (id) => document.getElementById(id);
 
@@ -118,12 +145,13 @@ function switchScreen(name) {
   const titles = {
     earn: 'Earn',
     wallet: 'Cashout',
+    referrals: 'Referrals',
     activity: 'Activity',
     profile: 'Profile',
   };
   if ($('pageTitle')) $('pageTitle').textContent = titles[name] || 'PlayWallPoint';
 
-  ['earn', 'wallet', 'activity', 'profile'].forEach((s) => {
+  ['earn', 'wallet', 'referrals', 'activity', 'profile'].forEach((s) => {
     const el = $(`scr-${s}`);
     if (el) el.classList.toggle('hidden', s !== name);
   });
@@ -491,14 +519,41 @@ function attachListeners(user) {
     onValue(ref(db, `users/${user.uid}`), (snap) => {
       state.profile = snap.val() || { gems: 0 };
       const resolvedName = state.profile.name || fallbackName;
+      const resolvedEmail = state.profile.email || user.email || '';
       $('profName').textContent = resolvedName;
-      $('profEmail').textContent = state.profile.email || user.email || '';
+      $('profEmail').textContent = resolvedEmail;
+      if ($('profAccEmail')) $('profAccEmail').textContent = resolvedEmail || '—';
+      if ($('profNameInput') && document.activeElement !== $('profNameInput')) {
+        $('profNameInput').value = resolvedName;
+      }
+      if ($('profMemberSince')) {
+        const joined = state.profile.createdAt || (user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : Date.now());
+        $('profMemberSince').textContent = fmtDate(joined);
+      }
       $('profUid').value = user.uid;
       if (user.photoURL || state.profile.photoURL) {
         const av = user.photoURL || state.profile.photoURL;
         $('profAvatar').src = av;
         if ($('topAvatarImg')) $('topAvatarImg').src = av;
       }
+
+      // Telegram contact display
+      const tg = String(state.profile.telegram || '').trim();
+      if ($('profTgValue')) $('profTgValue').textContent = tg || 'Not linked yet';
+      if ($('profTgInput') && document.activeElement !== $('profTgInput')) {
+        $('profTgInput').value = tg;
+      }
+
+      // Referral code & live lists
+      if (state.profile.referralCode) {
+        applyReferralCodeUI(state.profile.referralCode);
+      }
+      const refObj = state.profile.referrals && typeof state.profile.referrals === 'object' ? state.profile.referrals : {};
+      state.referralsList = Object.values(refObj).sort((a, b) => Number(b.joinedAt || 0) - Number(a.joinedAt || 0));
+      const earnObj = state.profile.referralEarnings && typeof state.profile.referralEarnings === 'object' ? state.profile.referralEarnings : {};
+      state.referralEarnings = Object.values(earnObj).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      renderReferralsUI();
+
       syncBannedOverlay(user.uid, state.profile);
       renderBalanceAndRates();
     })
@@ -644,7 +699,131 @@ function setAuthMode(signup) {
   $('tabAuthSignup').classList.toggle('active', state.isSignup);
   $('tabAuthLogin').classList.toggle('active', !state.isSignup);
   $('authNameWrap').classList.toggle('hidden', !state.isSignup);
+  if ($('btnForgotPass')) $('btnForgotPass').classList.toggle('hidden', state.isSignup);
   $('btnAuthSubmit').textContent = state.isSignup ? 'Start Earning Now' : 'Sign In';
+}
+
+function applyReferralCodeUI(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) return;
+  state.referralCode = clean;
+  const link = `${window.location.origin}/?ref=${encodeURIComponent(clean)}`;
+  if ($('refLinkInput')) $('refLinkInput').value = link;
+  if ($('refCodeInline')) $('refCodeInline').textContent = clean;
+  if ($('profRefCodeInput')) $('profRefCodeInput').value = clean;
+}
+
+async function syncReferralAccount(user) {
+  if (!user) return;
+  const fallbackCode = `PWP${String(user.uid || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
+  applyReferralCodeUI(state.profile?.referralCode || fallbackCode);
+  let refCode = '';
+  try { refCode = localStorage.getItem('pwp_ref_code') || ''; } catch {}
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch('/api/referral', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ refCode }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok && data.referralCode) {
+      applyReferralCodeUI(data.referralCode);
+      if (data.referredBy) {
+        try { localStorage.removeItem('pwp_ref_code'); } catch {}
+      }
+    }
+  } catch (err) {
+    console.warn('[Referral sync warn]:', err && err.message);
+  }
+}
+
+function renderReferralsUI() {
+  const refs = state.referralsList || [];
+  const earns = state.referralEarnings || [];
+  const qualifiedCount = refs.filter((r) => r.status === 'qualified' || Number(r.withdrawalsCount || 0) > 0).length;
+  const pendingCount = Math.max(0, refs.length - qualifiedCount);
+  const totalEarned = earns.reduce((sum, e) => sum + Number(e.bonusGems || 0), 0) || Number(state.profile?.referralEarnedGems || 0);
+
+  if ($('refKpiTotal')) $('refKpiTotal').textContent = String(refs.length);
+  if ($('refKpiQualified')) $('refKpiQualified').textContent = String(qualifiedCount);
+  if ($('refKpiPending')) $('refKpiPending').textContent = String(pendingCount);
+  if ($('refKpiEarnings')) $('refKpiEarnings').textContent = `${fmtGems(totalEarned)} Gems`;
+  if ($('refListCountBadge')) $('refListCountBadge').textContent = `${refs.length} ${refs.length === 1 ? 'entry' : 'entries'}`;
+  if ($('refEarnCountBadge')) $('refEarnCountBadge').textContent = `${earns.length} ${earns.length === 1 ? 'bonus' : 'bonuses'}`;
+
+  // Paginate Recent Referrals (10 per page: Prev 10 / Next 10)
+  const totalRefPages = Math.max(1, Math.ceil(refs.length / REF_PAGE_SIZE));
+  if (state.refListPage > totalRefPages) state.refListPage = totalRefPages;
+  if (state.refListPage < 1) state.refListPage = 1;
+  const rStart = (state.refListPage - 1) * REF_PAGE_SIZE;
+  const rSlice = refs.slice(rStart, rStart + REF_PAGE_SIZE);
+
+  const refBody = $('refListBody');
+  if (refBody) {
+    if (!rSlice.length) {
+      refBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:26px;">No referrals yet — share your invite link to start earning 10% forever!</td></tr>';
+    } else {
+      refBody.innerHTML = rSlice
+        .map((r) => {
+          const isQual = r.status === 'qualified' || Number(r.withdrawalsCount || 0) > 0;
+          return `<tr>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(r.name || 'Player')}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(r.emailMasked || '')}</div>
+            </td>
+            <td><span class="badge ${isQual ? 'badge-emerald' : 'badge-amber'}">${isQual ? 'Qualified (10% Active)' : 'Pending 1st Cashout'}</span></td>
+            <td class="mono">${Number(r.withdrawalsCount || 0)}</td>
+            <td class="mono" style="font-weight:800;color:var(--emerald);">+${fmtGems(r.earnedGems || 0)} Gems</td>
+            <td style="font-size:0.78rem;color:var(--text-muted);">${fmtDate(r.joinedAt)}</td>
+          </tr>`;
+        })
+        .join('');
+    }
+  }
+  if ($('refListPageInfo')) {
+    $('refListPageInfo').textContent = refs.length
+      ? `Showing ${rStart + 1}–${Math.min(rStart + REF_PAGE_SIZE, refs.length)} of ${refs.length} (Page ${state.refListPage} / ${totalRefPages})`
+      : 'Showing 0 of 0';
+  }
+  if ($('btnRefListPrev')) $('btnRefListPrev').disabled = state.refListPage <= 1;
+  if ($('btnRefListNext')) $('btnRefListNext').disabled = state.refListPage >= totalRefPages;
+
+  // Paginate Referral Earnings History (10 per page: Prev 10 / Next 10)
+  const totalEarnPages = Math.max(1, Math.ceil(earns.length / REF_PAGE_SIZE));
+  if (state.refEarnPage > totalEarnPages) state.refEarnPage = totalEarnPages;
+  if (state.refEarnPage < 1) state.refEarnPage = 1;
+  const eStart = (state.refEarnPage - 1) * REF_PAGE_SIZE;
+  const eSlice = earns.slice(eStart, eStart + REF_PAGE_SIZE);
+
+  const earnBody = $('refEarnBody');
+  if (earnBody) {
+    if (!eSlice.length) {
+      earnBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:26px;">No referral bonuses yet — bonuses credit automatically when your referrals complete approved withdrawals.</td></tr>';
+    } else {
+      earnBody.innerHTML = eSlice
+        .map(
+          (e) => `<tr>
+            <td style="font-size:0.78rem;color:var(--text-muted);">${fmtDate(e.createdAt)}</td>
+            <td style="font-weight:700;">${escapeHtml(e.referredName || 'Player')}</td>
+            <td class="mono">${fmtGems(e.withdrawalGems || 0)} Gems</td>
+            <td><span class="badge badge-indigo">${Number(e.ratePercent || 10)}%</span></td>
+            <td class="mono" style="font-weight:800;color:var(--emerald);">+${fmtGems(e.bonusGems || 0)} Gems</td>
+          </tr>`
+        )
+        .join('');
+    }
+  }
+  if ($('refEarnPageInfo')) {
+    $('refEarnPageInfo').textContent = earns.length
+      ? `Showing ${eStart + 1}–${Math.min(eStart + REF_PAGE_SIZE, earns.length)} of ${earns.length} (Page ${state.refEarnPage} / ${totalEarnPages})`
+      : 'Showing 0 of 0';
+  }
+  if ($('btnRefEarnPrev')) $('btnRefEarnPrev').disabled = state.refEarnPage <= 1;
+  if ($('btnRefEarnNext')) $('btnRefEarnNext').disabled = state.refEarnPage >= totalEarnPages;
 }
 
 $('tabAuthLogin').addEventListener('click', () => setAuthMode(false));
@@ -924,11 +1103,202 @@ try {
     const cg = localStorage.getItem('pwp_cached_gems');
     if (cg && $('topGems')) $('topGems').textContent = cg;
     const lastScr = localStorage.getItem('pwp_last_screen');
-    if (lastScr && ['earn', 'wallet', 'activity', 'profile'].includes(lastScr)) {
+    if (lastScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(lastScr)) {
       switchScreen(lastScr);
     }
   }
 } catch {}
+
+// Forgot Password on Login form
+if ($('btnForgotPass')) {
+  $('btnForgotPass').addEventListener('click', async () => {
+    const email = ($('authEmail')?.value || '').trim();
+    if (!email) {
+      showToast('Enter your email address above first, then click Forgot Password', 'error');
+      $('authEmail')?.focus();
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showToast(`Password reset email sent to ${email}! Check your inbox/spam.`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not send reset email', 'error');
+    }
+  });
+}
+
+// Profile: Save Full Name
+if ($('profInfoForm')) {
+  $('profInfoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    const name = ($('profNameInput')?.value || '').trim().slice(0, 80);
+    if (!name) return showToast('Enter your full name', 'error');
+    const btn = $('btnSaveProfName');
+    btn.disabled = true;
+    try {
+      await updateProfile(state.user, { displayName: name });
+      await update(ref(db, `users/${state.user.uid}`), { name });
+      showToast('Profile name updated!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to update name', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+// Profile: Telegram Contact Details
+function openTgEditForm() {
+  if ($('profTgForm')) $('profTgForm').classList.remove('hidden');
+  if ($('profTgInput')) $('profTgInput').focus();
+}
+if ($('btnToggleTgForm')) $('btnToggleTgForm').addEventListener('click', openTgEditForm);
+if ($('btnEditTgInline')) $('btnEditTgInline').addEventListener('click', openTgEditForm);
+if ($('btnCancelTgForm')) {
+  $('btnCancelTgForm').addEventListener('click', () => $('profTgForm')?.classList.add('hidden'));
+}
+if ($('profTgForm')) {
+  $('profTgForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    let tg = ($('profTgInput')?.value || '').trim();
+    if (tg) {
+      tg = tg.replace(/^https?:\/\/(www\.)?t\.me\//i, '').replace(/^@+/, '').trim();
+      if (tg) tg = `@${tg}`;
+    }
+    try {
+      await update(ref(db, `users/${state.user.uid}`), { telegram: tg });
+      $('profTgForm').classList.add('hidden');
+      showToast(tg ? `Telegram ${tg} saved!` : 'Telegram removed', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to save Telegram', 'error');
+    }
+  });
+}
+if ($('btnDeleteTgInline')) {
+  $('btnDeleteTgInline').addEventListener('click', async () => {
+    if (!state.user || !(state.profile?.telegram || '').trim()) return;
+    if (!confirm('Remove your linked Telegram username?')) return;
+    try {
+      await update(ref(db, `users/${state.user.uid}`), { telegram: '' });
+      showToast('Telegram removed', 'info');
+    } catch (err) {
+      showToast(err.message || 'Failed to remove Telegram', 'error');
+    }
+  });
+}
+
+// Profile: Change Password + Show/Hide Eye + Forgot Password Email
+document.querySelectorAll('.js-pass-eye').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const inp = $(btn.dataset.target);
+    if (!inp) return;
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    btn.innerHTML = isPass
+      ? '<i data-lucide="eye-off" style="width:16px;height:16px;"></i>'
+      : '<i data-lucide="eye" style="width:16px;height:16px;"></i>';
+    refreshIcons();
+  });
+});
+
+if ($('changePassForm')) {
+  $('changePassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    const curPass = $('curPassInput').value;
+    const newPass = $('newPassInput').value;
+    if (newPass.length < 6) return showToast('New password must be at least 6 characters', 'error');
+    const hasPassProvider = (state.user.providerData || []).some((p) => p.providerId === 'password');
+    if (!hasPassProvider) {
+      return showToast('You signed in with Google. Click "Send Password Reset Email" below to set a password.', 'info');
+    }
+    const btn = $('btnUpdatePass');
+    btn.disabled = true;
+    try {
+      const cred = EmailAuthProvider.credential(state.user.email, curPass);
+      await reauthenticateWithCredential(state.user, cred);
+      await updatePassword(state.user, newPass);
+      $('curPassInput').value = '';
+      $('newPassInput').value = '';
+      showToast('Password updated successfully!', 'success');
+    } catch (err) {
+      const msg = (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')
+        ? 'Current password is incorrect'
+        : err.message || 'Failed to update password';
+      showToast(msg, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+if ($('btnProfResetPass')) {
+  $('btnProfResetPass').addEventListener('click', async () => {
+    const email = state.user?.email;
+    if (!email) return showToast('No email linked to this account', 'error');
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showToast(`Password reset email sent to ${email}! Check inbox & spam.`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not send reset email', 'error');
+    }
+  });
+}
+
+// Referrals: Copy Link, Copy Code, Navigation & 10-per-page Pagination
+if ($('btnCopyRefLink')) {
+  $('btnCopyRefLink').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('refLinkInput').value);
+      showToast('Referral link copied! Share & earn 10% forever.', 'success');
+    } catch {
+      showToast('Unable to copy link', 'error');
+    }
+  });
+}
+if ($('btnCopyProfRef')) {
+  $('btnCopyProfRef').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('profRefCodeInput').value);
+      showToast('Referral code copied!', 'success');
+    } catch {
+      showToast('Unable to copy code', 'error');
+    }
+  });
+}
+if ($('btnGoReferralsFromProf')) {
+  $('btnGoReferralsFromProf').addEventListener('click', () => switchScreen('referrals'));
+}
+if ($('btnRefListPrev')) {
+  $('btnRefListPrev').addEventListener('click', () => {
+    if (state.refListPage > 1) {
+      state.refListPage -= 1;
+      renderReferralsUI();
+    }
+  });
+}
+if ($('btnRefListNext')) {
+  $('btnRefListNext').addEventListener('click', () => {
+    state.refListPage += 1;
+    renderReferralsUI();
+  });
+}
+if ($('btnRefEarnPrev')) {
+  $('btnRefEarnPrev').addEventListener('click', () => {
+    if (state.refEarnPage > 1) {
+      state.refEarnPage -= 1;
+      renderReferralsUI();
+    }
+  });
+}
+if ($('btnRefEarnNext')) {
+  $('btnRefEarnNext').addEventListener('click', () => {
+    state.refEarnPage += 1;
+    renderReferralsUI();
+  });
+}
 
 onAuthStateChanged(auth, async (user) => {
   state.user = user;
@@ -950,16 +1320,20 @@ onAuthStateChanged(auth, async (user) => {
   $('authView').classList.add('hidden');
   $('appShell').classList.remove('hidden');
   const savedScr = (() => { try { return localStorage.getItem('pwp_last_screen'); } catch { return null; } })();
-  if (savedScr && ['earn', 'wallet', 'activity', 'profile'].includes(savedScr)) {
+  if (savedScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(savedScr)) {
     switchScreen(savedScr);
   }
   refreshIcons();
 
   attachListeners(user);
   fetchOffers();
-  ensureUserProfile(user).catch((err) => {
-    console.warn('[Profile init warn]:', err && err.message);
-  });
+  ensureUserProfile(user)
+    .catch((err) => {
+      console.warn('[Profile init warn]:', err && err.message);
+    })
+    .finally(() => {
+      syncReferralAccount(user);
+    });
 });
 
 document.addEventListener('DOMContentLoaded', refreshIcons);

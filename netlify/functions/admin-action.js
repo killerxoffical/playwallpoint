@@ -117,8 +117,12 @@ exports.handler = async (event) => {
 
       const uid = sanitizeKey(wdData.uid);
       const wdGems = roundGems(wdData.gems);
+      let userReferrerUid = '';
+      let userDisplayName = wdData.userName || 'Friend';
       await rtdbTransaction(`users/${uid}`, (user) => {
         const u = user && typeof user === 'object' ? { ...user } : { uid };
+        userReferrerUid = sanitizeKey(u.referredBy || '');
+        if (u.name) userDisplayName = u.name;
         u.pendingWithdrawGems = roundGems(Math.max(0, (Number(u.pendingWithdrawGems) || 0) - wdGems));
         if (action === 'reject_withdraw') {
           u.gems = roundGems((Number(u.gems) || 0) + wdGems);
@@ -138,6 +142,61 @@ exports.handler = async (event) => {
         },
       });
 
+      // Automatic 10% Referral Bonus on EVERY approved withdrawal (starting from 1st approved withdrawal!)
+      let referralBonusPaid = 0;
+      if (action === 'approve_withdraw' && userReferrerUid && userReferrerUid !== uid) {
+        const refBonus = roundGems(wdGems * 0.10);
+        if (refBonus > 0) {
+          referralBonusPaid = refBonus;
+          await rtdbTransaction(`users/${userReferrerUid}`, (refUser) => {
+            if (!refUser || typeof refUser !== 'object') return refUser;
+            const ru = { ...refUser };
+            ru.gems = roundGems((Number(ru.gems) || 0) + refBonus);
+            ru.totalEarned = roundGems((Number(ru.totalEarned) || 0) + refBonus);
+            ru.referralEarnedGems = roundGems((Number(ru.referralEarnedGems) || 0) + refBonus);
+            ru.updatedAt = now;
+            return ru;
+          });
+
+          await rtdbTransaction(`users/${userReferrerUid}/referrals/${uid}`, (rec) => {
+            const r = rec && typeof rec === 'object' ? { ...rec } : { uid, name: userDisplayName, joinedAt: now };
+            r.name = userDisplayName || r.name || 'Player';
+            r.status = 'qualified';
+            r.earnedGems = roundGems((Number(r.earnedGems) || 0) + refBonus);
+            r.withdrawalsCount = Number(r.withdrawalsCount || 0) + 1;
+            r.lastPayoutAt = now;
+            return r;
+          });
+
+          const refEarnId = `${wid}_ref`;
+          await rtdbRequest(`users/${userReferrerUid}/referralEarnings/${refEarnId}`, {
+            method: 'PUT',
+            body: {
+              id: refEarnId,
+              withdrawId: wid,
+              referredUid: uid,
+              referredName: userDisplayName,
+              withdrawalGems: wdGems,
+              bonusGems: refBonus,
+              ratePercent: 10,
+              createdAt: now,
+            },
+          });
+
+          await rtdbRequest(`users/${userReferrerUid}/history/${refEarnId}`, {
+            method: 'PUT',
+            body: {
+              id: refEarnId,
+              type: 'referral_bonus',
+              offerName: `10% Referral Bonus (${userDisplayName})`,
+              gems: refBonus,
+              status: 'approved',
+              createdAt: now,
+            },
+          });
+        }
+      }
+
       if (action === 'reject_withdraw') {
         await rtdbRequest(`users/${uid}/history/${wid}_refund`, {
           method: 'PUT',
@@ -152,7 +211,7 @@ exports.handler = async (event) => {
         });
       }
 
-      return jsonResp(200, { ok: true, withdrawal: wdData });
+      return jsonResp(200, { ok: true, withdrawal: wdData, referralBonusPaid });
     }
 
     if (action === 'adjust_user_gems') {

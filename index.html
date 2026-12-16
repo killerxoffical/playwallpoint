@@ -166,6 +166,11 @@
             <button id="tabAuthLogin" type="button" class="auth-tab">Log In</button>
           </div>
 
+          <div id="signupRefBanner" class="hidden" style="margin-bottom:12px;padding:9px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:0.8rem;font-weight:700;display:flex;align-items:center;gap:8px;">
+            <i data-lucide="gift" style="width:16px;height:16px;flex-shrink:0;"></i>
+            <span>Invite Code Applied: <strong id="signupRefCodeTxt" class="mono">—</strong></span>
+          </div>
+
           <form id="authForm">
             <div id="authNameWrap" class="form-group">
               <label class="form-label" for="authName">Full Name</label>
@@ -176,7 +181,10 @@
               <input id="authEmail" type="email" class="input" placeholder="you@example.com" required autocomplete="email" />
             </div>
             <div class="form-group">
-              <label class="form-label" for="authPass">Password</label>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <label class="form-label" for="authPass" style="margin:0;">Password</label>
+                <button id="btnForgotPass" type="button" class="forgot-link-btn hidden">Forgot Password?</button>
+              </div>
               <div class="pass-wrap">
                 <input id="authPass" type="password" class="input" placeholder="Minimum 6 characters" required autocomplete="current-password" />
                 <button id="btnTogglePass" type="button" class="pass-eye-btn" aria-label="Toggle password visibility">
@@ -517,6 +525,10 @@
             <i data-lucide="wallet" style="width:18px;height:18px;"></i>
             <span>Cashout</span>
           </button>
+          <button type="button" class="nav-item" data-screen="referrals">
+            <i data-lucide="users" style="width:18px;height:18px;"></i>
+            <span>Referrals</span>
+          </button>
           <button type="button" class="nav-item" data-screen="activity">
             <i data-lucide="history" style="width:18px;height:18px;"></i>
             <span>Activity</span>
@@ -557,6 +569,10 @@
             <button type="button" class="topbar-tab" data-screen="wallet">
               <i data-lucide="wallet" style="width:15px;height:15px;"></i>
               <span>Cashout</span>
+            </button>
+            <button type="button" class="topbar-tab" data-screen="referrals">
+              <i data-lucide="users" style="width:15px;height:15px;"></i>
+              <span>Referrals</span>
             </button>
             <button type="button" class="topbar-tab" data-screen="activity">
               <i data-lucide="history" style="width:15px;height:15px;"></i>
@@ -629,6 +645,18 @@
               <div>
                 <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Postback Status</div>
                 <div style="font-size:0.96rem;font-weight:800;color:#059669;">Active</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="antifraud-banner" role="alert">
+            <span class="antifraud-icon">
+              <i data-lucide="shield-alert" style="width:18px;height:18px;"></i>
+            </span>
+            <div>
+              <div class="antifraud-title">Strict Anti-Fraud &amp; Fair Play Notice</div>
+              <div class="antifraud-text">
+                Using <strong>VPNs, Proxies, Emulators, Multiple Accounts, Hacks, Bots, or Glitches</strong> is strictly prohibited. Any violation results in an <strong>instant permanent Account Ban</strong> and complete cancellation of all Gems &amp; pending withdrawals.
               </div>
             </div>
           </div>
@@ -887,7 +915,155 @@
           </div>
         </section>
 
-        <!-- SCREEN 3: ACTIVITY -->
+        <!-- SCREEN 3: REFERRALS (10% LIFETIME ON EVERY APPROVED WITHDRAWAL + 10/PAGE PAGINATION) -->
+        <section id="scr-referrals" class="hidden">
+          <div class="ref-hero-banner">
+            <span class="ref-pill-tag">
+              <i data-lucide="trending-up" style="width:13px;height:13px;"></i>
+              <span>Growth Program</span>
+            </span>
+            <h2 class="display-font" style="margin:0 0 8px;font-size:clamp(1.45rem,2.8vw,2rem);font-weight:900;letter-spacing:-0.02em;">Referrals — Earn 10% Forever</h2>
+            <p style="margin:0;max-width:660px;font-size:0.9rem;color:rgba(255,255,255,0.88);line-height:1.55;">
+              Invite friends using your personal link. Starting from their <strong>first approved withdrawal</strong> — and on <strong>every approved withdrawal after that</strong> — you automatically receive a <strong>10% Gems bonus</strong>!
+            </p>
+          </div>
+
+          <div class="ref-link-card">
+            <div>
+              <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:8px;">Your Referral Link</div>
+              <div class="ref-link-input-row">
+                <input id="refLinkInput" type="text" class="input mono" readonly value="https://playwallpoint.netlify.app/?ref=..." />
+                <button id="btnCopyRefLink" type="button" class="btn btn-primary">
+                  <i data-lucide="copy" style="width:15px;height:15px;"></i>
+                  <span>Copy Link</span>
+                </button>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:8px;">
+                Referral code: <strong id="refCodeInline" class="mono" style="color:var(--text);">—</strong>
+              </div>
+            </div>
+
+            <div class="ref-terms-boxes">
+              <div class="ref-term-box">
+                <div class="ref-term-lbl">Bonus Per Payout</div>
+                <div class="ref-term-val" style="color:#059669;">10% Gems</div>
+              </div>
+              <div class="ref-term-box">
+                <div class="ref-term-lbl">Unlock Trigger</div>
+                <div class="ref-term-val">1st Cashout+</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ref-kpi-grid">
+            <div class="ref-kpi-card">
+              <div class="ref-kpi-head">
+                <span>Referrals</span>
+                <i data-lucide="users" style="width:16px;height:16px;color:#4f46e5;"></i>
+              </div>
+              <div id="refKpiTotal" class="ref-kpi-num">0</div>
+              <div class="ref-kpi-sub">Friends who signed up</div>
+            </div>
+            <div class="ref-kpi-card kpi-emerald">
+              <div class="ref-kpi-head">
+                <span>Qualified</span>
+                <i data-lucide="gift" style="width:16px;height:16px;color:#059669;"></i>
+              </div>
+              <div id="refKpiQualified" class="ref-kpi-num">0</div>
+              <div class="ref-kpi-sub">Completed approved cashout</div>
+            </div>
+            <div class="ref-kpi-card kpi-amber">
+              <div class="ref-kpi-head">
+                <span>Pending</span>
+                <i data-lucide="clock" style="width:16px;height:16px;color:#d97706;"></i>
+              </div>
+              <div id="refKpiPending" class="ref-kpi-num">0</div>
+              <div class="ref-kpi-sub">Working toward 1st withdrawal</div>
+            </div>
+            <div class="ref-kpi-card kpi-sky">
+              <div class="ref-kpi-head">
+                <span>Total Earnings</span>
+                <i data-lucide="gem" style="width:16px;height:16px;color:#0284c7;"></i>
+              </div>
+              <div id="refKpiEarnings" class="ref-kpi-num">0 Gems</div>
+              <div class="ref-kpi-sub">10% lifetime payout bonuses</div>
+            </div>
+          </div>
+
+          <div class="antifraud-banner" role="alert">
+            <span class="antifraud-icon">
+              <i data-lucide="alert-triangle" style="width:18px;height:18px;"></i>
+            </span>
+            <div>
+              <div class="antifraud-title">Referral Integrity Warning</div>
+              <div class="antifraud-text">
+                Self-referrals, VPN/Proxy usage, fake accounts, emulators, or exploiting any hack/glitch will result in <strong>permanent account ban</strong> and zero payout for both accounts.
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+              <h3 style="margin:0;font-size:1.05rem;font-weight:800;">Recent Referrals</h3>
+              <span id="refListCountBadge" class="badge badge-slate">0 entries</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Status</th>
+                    <th>Approved Payouts</th>
+                    <th>Your 10% Earned</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody id="refListBody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:26px;">No referrals yet — share your invite link to start earning 10% forever!</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pager-bar">
+              <span id="refListPageInfo">Showing 0 of 0</span>
+              <div class="pager-btns">
+                <button id="btnRefListPrev" type="button" class="btn btn-outline btn-sm" disabled>← Prev 10</button>
+                <button id="btnRefListNext" type="button" class="btn btn-outline btn-sm" disabled>Next 10 →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+              <h3 style="margin:0;font-size:1.05rem;font-weight:800;">Referral Earnings History</h3>
+              <span id="refEarnCountBadge" class="badge badge-emerald">0 bonuses</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Referred Player</th>
+                    <th>Approved Withdrawal</th>
+                    <th>Rate</th>
+                    <th>Your Bonus</th>
+                  </tr>
+                </thead>
+                <tbody id="refEarnBody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:26px;">No referral bonuses yet — bonuses credit automatically when your referrals complete approved withdrawals.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pager-bar">
+              <span id="refEarnPageInfo">Showing 0 of 0</span>
+              <div class="pager-btns">
+                <button id="btnRefEarnPrev" type="button" class="btn btn-outline btn-sm" disabled>← Prev 10</button>
+                <button id="btnRefEarnNext" type="button" class="btn btn-outline btn-sm" disabled>Next 10 →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 4: ACTIVITY -->
         <section id="scr-activity" class="hidden">
           <div class="card">
             <div class="toolbar">
@@ -921,58 +1097,216 @@
           </div>
         </section>
 
-        <!-- SCREEN 4: PROFILE -->
+        <!-- SCREEN 5: PROFILE (TELEGRAM CONTACT, CHANGE & FORGOT PASSWORD, ACCOUNT INFO — NO ADDRESS) -->
         <section id="scr-profile" class="hidden">
-          <div class="two-col">
+          <div class="prof-grid-top">
+            <!-- Profile Information Card -->
             <div class="card">
-              <h2 style="margin:0 0 16px;font-size:1.15rem;font-weight:800;">Account Details</h2>
+              <div class="prof-section-head">
+                <div class="prof-head-left">
+                  <span class="prof-head-icon" style="background:#eef2ff;color:#4f46e5;">
+                    <i data-lucide="user" style="width:19px;height:19px;"></i>
+                  </span>
+                  <div>
+                    <h2 style="margin:0;font-size:1.08rem;font-weight:800;">Profile Information</h2>
+                    <div style="font-size:0.78rem;color:var(--text-secondary);">Manage your display name and tracking ID</div>
+                  </div>
+                </div>
+              </div>
+
               <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
-                <img id="profAvatar" src="/assets/logo.png" alt="Profile avatar" style="width:56px;height:56px;border-radius:14px;object-fit:contain;" />
+                <img id="profAvatar" src="/assets/logo.png" alt="Profile avatar" style="width:58px;height:58px;border-radius:15px;object-fit:contain;background:#f8fafc;border:1px solid var(--border);padding:3px;" />
                 <div style="min-width:0;">
-                  <div id="profName" style="font-size:1.05rem;font-weight:800;">—</div>
+                  <div id="profName" style="font-size:1.08rem;font-weight:800;">—</div>
                   <div id="profEmail" style="font-size:0.84rem;color:var(--text-secondary);">—</div>
                 </div>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
-                <div style="background:var(--surface-muted);padding:12px;border-radius:12px;">
-                  <div style="font-size:0.74rem;color:var(--text-muted);font-weight:700;">Total Earned</div>
-                  <div id="profTotalEarned" class="mono" style="font-size:1rem;font-weight:800;margin-top:2px;">0.00 Gems</div>
+              <form id="profInfoForm">
+                <div class="form-group">
+                  <label class="form-label" for="profNameInput">Full Name *</label>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="profNameInput" type="text" class="input" style="flex:1;min-width:180px;" placeholder="Enter your full name" required />
+                    <button id="btnSaveProfName" type="submit" class="btn btn-primary">
+                      <i data-lucide="save" style="width:15px;height:15px;"></i>
+                      <span>Save Changes</span>
+                    </button>
+                  </div>
                 </div>
-                <div style="background:var(--surface-muted);padding:12px;border-radius:12px;">
-                  <div style="font-size:0.74rem;color:var(--text-muted);font-weight:700;">Offers Done</div>
-                  <div id="profCompletedCount" class="mono" style="font-size:1rem;font-weight:800;margin-top:2px;">0</div>
-                </div>
-              </div>
+              </form>
 
-              <div class="form-group">
+              <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label">Your Tracking User ID (Offerwall UID)</label>
                 <div style="display:flex;gap:8px;">
                   <input id="profUid" type="text" class="input mono" readonly />
                   <button id="btnCopyUid" type="button" class="btn btn-outline">Copy</button>
                 </div>
               </div>
-
-              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-                <a href="#" class="btn-support-tg js-tg-support">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
-                  <span>Contact Telegram Support</span>
-                </a>
-                <button id="btnProfSignOut" type="button" class="btn btn-danger">
-                  <i data-lucide="log-out" style="width:16px;height:16px;"></i>
-                  <span>Sign Out</span>
-                </button>
-              </div>
             </div>
 
+            <!-- Right Stack: Account Info + Referral Code -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <h2 style="margin:0 0 14px;font-size:1.04rem;font-weight:800;">Account Information</h2>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+                    <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);">Email</div>
+                    <div id="profAccEmail" style="font-size:0.9rem;font-weight:700;color:var(--text);margin-top:2px;word-break:break-all;">—</div>
+                  </div>
+                  <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+                    <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);">Member Since</div>
+                    <div id="profMemberSince" style="font-size:0.9rem;font-weight:700;color:var(--text);margin-top:2px;">—</div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div style="background:#f8fafc;border:1px solid var(--border);padding:10px 12px;border-radius:12px;">
+                      <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);">Total Earned</div>
+                      <div id="profTotalEarned" class="mono" style="font-size:0.96rem;font-weight:800;margin-top:2px;">0 Gems</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid var(--border);padding:10px 12px;border-radius:12px;">
+                      <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);">Offers Done</div>
+                      <div id="profCompletedCount" class="mono" style="font-size:0.96rem;font-weight:800;margin-top:2px;">0</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="prof-section-head" style="margin-bottom:10px;">
+                  <div class="prof-head-left">
+                    <span class="prof-head-icon" style="background:#fffbeb;color:#d97706;">
+                      <i data-lucide="key-round" style="width:18px;height:18px;"></i>
+                    </span>
+                    <div>
+                      <h3 style="margin:0;font-size:0.98rem;font-weight:800;">Referral Code</h3>
+                      <div style="font-size:0.75rem;color:var(--text-secondary);">Earn 10% on every friend's approved cashout</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
+                  <input id="profRefCodeInput" type="text" class="input mono" readonly value="—" />
+                  <button id="btnCopyProfRef" type="button" class="btn btn-outline btn-sm">Copy</button>
+                </div>
+                <button id="btnGoReferralsFromProf" type="button" class="forgot-link-btn">View Referrals &amp; 10% Earnings →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom 2-Column: Contact Details (Telegram) + Change Password -->
+          <div class="two-col" style="margin-bottom:18px;">
             <div class="card">
-              <h2 style="margin:0 0 12px;font-size:1.15rem;font-weight:800;">Payout Terms &amp; Guidelines</h2>
-              <ul style="margin:0;padding-left:18px;color:var(--text-secondary);font-size:0.86rem;display:flex;flex-direction:column;gap:10px;">
-                <li>Minimum withdrawal threshold is <strong>1,500 Gems</strong> across all payout methods.</li>
-                <li>All approved cashout requests settle under our <strong>NET 30</strong> schedule (30 days after request verification).</li>
-                <li>Never use VPNs, proxies, or emulators while completing offers to avoid advertiser chargebacks.</li>
-                <li>Approved offers credit Gems automatically via encrypted SHA-256 postback.</li>
-              </ul>
+              <div class="prof-section-head">
+                <div class="prof-head-left">
+                  <span class="prof-head-icon" style="background:#eff6ff;color:#0284c7;">
+                    <i data-lucide="send" style="width:18px;height:18px;"></i>
+                  </span>
+                  <div>
+                    <h2 style="margin:0;font-size:1.05rem;font-weight:800;">Contact Details</h2>
+                    <div style="font-size:0.78rem;color:var(--text-secondary);">Link your Telegram account for payout updates &amp; support</div>
+                  </div>
+                </div>
+                <button id="btnToggleTgForm" type="button" class="btn btn-primary btn-sm">+ Add / Edit</button>
+              </div>
+
+              <div id="profTgDisplay" class="prof-tg-row">
+                <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+                  <span style="width:36px;height:36px;border-radius:10px;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
+                  </span>
+                  <div style="min-width:0;">
+                    <div style="font-weight:800;font-size:0.88rem;color:var(--text);">Telegram</div>
+                    <div id="profTgValue" style="font-size:0.82rem;color:var(--text-secondary);word-break:break-all;">Not linked yet</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button id="btnEditTgInline" type="button" class="prof-icon-btn" title="Edit Telegram">
+                    <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                  </button>
+                  <button id="btnDeleteTgInline" type="button" class="prof-icon-btn danger" title="Remove Telegram">
+                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                  </button>
+                </div>
+              </div>
+
+              <form id="profTgForm" class="hidden" style="margin-top:12px;">
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label class="form-label" for="profTgInput">Your Telegram Username</label>
+                  <input id="profTgInput" type="text" class="input mono" placeholder="@yourusername" />
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="submit" class="btn btn-green btn-sm">Save Telegram</button>
+                  <button id="btnCancelTgForm" type="button" class="btn btn-outline btn-sm">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Change Password & Forgot Password Card -->
+            <div class="card">
+              <div class="prof-section-head">
+                <div class="prof-head-left">
+                  <span class="prof-head-icon" style="background:#f3e8ff;color:#7e22ce;">
+                    <i data-lucide="lock" style="width:18px;height:18px;"></i>
+                  </span>
+                  <div>
+                    <h2 style="margin:0;font-size:1.05rem;font-weight:800;">Change Password</h2>
+                    <div style="font-size:0.78rem;color:var(--text-secondary);">Update your account security password</div>
+                  </div>
+                </div>
+              </div>
+
+              <form id="changePassForm">
+                <div class="form-group">
+                  <label class="form-label" for="curPassInput">Current Password</label>
+                  <div class="pass-wrap">
+                    <input id="curPassInput" type="password" class="input" placeholder="Current password" required autocomplete="current-password" />
+                    <button type="button" class="pass-eye-btn js-pass-eye" data-target="curPassInput" aria-label="Toggle current password">
+                      <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="newPassInput">New Password</label>
+                  <div class="pass-wrap">
+                    <input id="newPassInput" type="password" class="input" placeholder="New password (min 6 chars)" minlength="6" required autocomplete="new-password" />
+                    <button type="button" class="pass-eye-btn js-pass-eye" data-target="newPassInput" aria-label="Toggle new password">
+                      <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                    </button>
+                  </div>
+                </div>
+                <button id="btnUpdatePass" type="submit" class="btn btn-primary" style="width:100%;">
+                  <i data-lucide="lock" style="width:15px;height:15px;"></i>
+                  <span>Update Password</span>
+                </button>
+              </form>
+
+              <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+                <span style="font-size:0.78rem;color:var(--text-muted);">Forgot your password?</span>
+                <button id="btnProfResetPass" type="button" class="forgot-link-btn">Send Password Reset Email →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fair Play Rules & Account Actions -->
+          <div class="card">
+            <div class="antifraud-banner" style="margin-bottom:16px;">
+              <span class="antifraud-icon">
+                <i data-lucide="shield-alert" style="width:18px;height:18px;"></i>
+              </span>
+              <div>
+                <div class="antifraud-title">Account Security &amp; Zero-Tolerance Ban Policy</div>
+                <div class="antifraud-text">
+                  Using <strong>VPNs, Proxies, Emulators, Modified APKs, Hacks, Glitches, or Multiple Accounts</strong> leads to an immediate permanent <strong>Account Ban</strong>. Banned accounts lose all Gems and referral bonuses without refund.
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <a href="#" class="btn-support-tg js-tg-support">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
+                <span>Contact Telegram Support</span>
+              </a>
+              <button id="btnProfSignOut" type="button" class="btn btn-danger">
+                <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         </section>
@@ -987,6 +1321,10 @@
       <button type="button" class="mob-nav-btn" data-screen="wallet">
         <i data-lucide="wallet" style="width:19px;height:19px;"></i>
         <span>Cashout</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-screen="referrals">
+        <i data-lucide="users" style="width:19px;height:19px;"></i>
+        <span>Refer</span>
       </button>
       <button type="button" class="mob-nav-btn" data-screen="activity">
         <i data-lucide="history" style="width:19px;height:19px;"></i>

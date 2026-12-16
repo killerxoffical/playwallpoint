@@ -21,6 +21,9 @@
         "photoURL": {
           ".write": "auth != null && auth.uid === $uid"
         },
+        "telegram": {
+          ".write": "auth != null && auth.uid === $uid"
+        },
         "gems": {
           ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.val() === 0"
         },
