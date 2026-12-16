@@ -14,7 +14,6 @@ import {
   getDatabase,
   ref,
   onValue,
-  set,
   update,
   get,
   query,
@@ -386,43 +385,73 @@ function clearSubscriptions() {
 
 async function ensureUserProfile(user) {
   const uRef = ref(db, `users/${user.uid}`);
-  const snap = await get(uRef);
   const now = Date.now();
-  if (!snap.exists()) {
-    await set(uRef, {
-      uid: user.uid,
-      name: user.displayName || user.email?.split('@')[0] || 'Player',
-      email: user.email || '',
-      photoURL: user.photoURL || '',
-      gems: 0,
-      totalEarned: 0,
-      totalWithdrawn: 0,
-      completedOffers: 0,
-      createdAt: now,
-      lastLoginAt: now,
-    });
-  } else {
-    await update(uRef, {
-      name: user.displayName || snap.val().name || 'Player',
-      email: user.email || snap.val().email || '',
-      photoURL: user.photoURL || snap.val().photoURL || '',
-      lastLoginAt: now,
-    });
+  const displayName = user.displayName || user.email?.split('@')[0] || 'Player';
+  const email = user.email || '';
+  const photoURL = user.photoURL || '';
+
+  let exists = false;
+  try {
+    const snap = await get(uRef);
+    exists = snap.exists();
+  } catch (e) {
+    console.warn('[ensureUserProfile read warn]:', e && e.message);
+  }
+
+  try {
+    if (!exists) {
+      await update(uRef, {
+        uid: user.uid,
+        name: displayName,
+        email,
+        photoURL,
+        gems: 0,
+        totalEarned: 0,
+        totalWithdrawn: 0,
+        completedOffers: 0,
+        createdAt: now,
+        lastLoginAt: now,
+      });
+    } else {
+      await update(uRef, {
+        name: displayName,
+        email,
+        photoURL,
+        lastLoginAt: now,
+      });
+    }
+  } catch (e) {
+    console.warn('[ensureUserProfile write warn]:', e && e.message);
+    // Fallback: update only mutable profile fields so rules never block login UI
+    try {
+      await update(uRef, { name: displayName, email, photoURL, lastLoginAt: now });
+    } catch {}
   }
 }
 
 function attachListeners(user) {
   clearSubscriptions();
 
+  const fallbackName = user.displayName || user.email?.split('@')[0] || 'Player';
+  if ($('dashGreeting')) $('dashGreeting').textContent = `Welcome back, ${fallbackName}!`;
+  $('profName').textContent = fallbackName;
+  $('profEmail').textContent = user.email || '';
+  $('profUid').value = user.uid;
+  if (user.photoURL) $('profAvatar').src = user.photoURL;
+
   const uSub = onValue(ref(db, `users/${user.uid}`), (snap) => {
     state.profile = snap.val() || { gems: 0 };
-    $('profName').textContent = state.profile.name || user.displayName || 'Player';
+    const resolvedName = state.profile.name || fallbackName;
+    if ($('dashGreeting')) $('dashGreeting').textContent = `Welcome back, ${resolvedName}!`;
+    $('profName').textContent = resolvedName;
     $('profEmail').textContent = state.profile.email || user.email || '';
     $('profUid').value = user.uid;
     if (user.photoURL || state.profile.photoURL) {
       $('profAvatar').src = user.photoURL || state.profile.photoURL;
     }
     renderBalanceAndRates();
+  }, (err) => {
+    console.warn('[RTDB user listener warn]:', err && err.message);
   });
   state.unsubs.push(uSub);
 
@@ -460,6 +489,7 @@ document.querySelectorAll('[data-screen]').forEach((el) => {
 });
 
 $('btnQuickCashout').addEventListener('click', () => switchScreen('wallet'));
+if ($('btnHeroWallet')) $('btnHeroWallet').addEventListener('click', () => switchScreen('wallet'));
 
 $('tabAuthLogin').addEventListener('click', () => {
   state.isSignup = false;
@@ -636,13 +666,12 @@ onAuthStateChanged(auth, async (user) => {
   $('appShell').classList.remove('hidden');
   refreshIcons();
 
-  try {
-    await ensureUserProfile(user);
-    attachListeners(user);
-    fetchOffers();
-  } catch (err) {
-    showToast(err.message || 'Failed loading profile', 'error');
-  }
+  // Attach listeners & load offers immediately so UI never blocks on RTDB sync
+  attachListeners(user);
+  fetchOffers();
+  ensureUserProfile(user).catch((err) => {
+    console.warn('[Profile init warn]:', err && err.message);
+  });
 });
 
 document.addEventListener('DOMContentLoaded', refreshIcons);

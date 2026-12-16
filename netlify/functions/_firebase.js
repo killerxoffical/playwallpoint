@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 
 const DEFAULT_RTDB_URL = 'https://playwallpoint-default-rtdb.firebaseio.com';
-const DEFAULT_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || '';
+const DEFAULT_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyDnxo9lZ0oPqrf95sh34Eq2WRxwVqeOSQ0';
 
 let _cachedToken = null;
 let _cachedTokenExp = 0;
