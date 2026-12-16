@@ -720,20 +720,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   gap: 12px;
 }
 
-.topbar-ticker {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  flex: 1;
-  min-width: 0;
-}
-
-@media (min-width: 900px) {
-  .topbar-ticker { display: flex; }
-}
-
 .topbar-left {
   display: flex;
   align-items: center;
@@ -741,9 +727,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   min-width: 0;
 }
 
-@media (min-width: 900px) {
-  .mobile-brand-badge,
-  .mobile-only-title { display: none; }
+@media (min-width: 1024px) {
+  .mobile-brand-badge { display: none; }
 }
 
 .page-heading {
@@ -761,17 +746,76 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   flex-shrink: 0;
 }
 
-.balance-pill {
+/* Premium Header Gems Balance Widget */
+.wallet-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
-  background: var(--green-soft);
-  border: 1px solid #a7f3d0;
-  border-radius: 999px;
-  font-size: 0.85rem;
+  gap: 8px;
+  padding: 5px 14px 5px 8px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(11, 18, 33, 0.05);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wallet-pill:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(11, 18, 33, 0.08);
+}
+
+.wallet-gem-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #00c875 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(79, 70, 229, 0.28);
+}
+
+.wallet-val-col {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.wallet-val-num {
+  font-size: 0.9rem;
   font-weight: 800;
-  color: var(--green-dark);
+  color: var(--text);
+}
+
+.wallet-val-lbl {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.btn-support-tg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.btn-support-tg:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
 }
 
 .content-container {

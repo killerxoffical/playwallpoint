@@ -55,6 +55,7 @@ const state = {
     gaintwallPlacementId: '7f030b44dd856f4d874d691d38222eca',
     gaintwallApiKey: '',
     gaintwallOfferwallUrl: 'https://gaintwall.com/offerwall',
+    supportTelegram: '',
     notice: '',
   },
   offers: [],
@@ -139,7 +140,7 @@ function renderBalanceAndRates() {
   const bdtRate = Number(state.payoutCfg.gemToBdt || 1);
   const usdtRate = Number(state.payoutCfg.gemsPerUsdt || 120);
 
-  if ($('topGems')) $('topGems').textContent = `${fmtGems(gems)} Gems`;
+  if ($('topGems')) $('topGems').textContent = fmtGems(gems);
   if ($('profTotalEarned')) $('profTotalEarned').textContent = `${fmtGems(earned)} Gems`;
   if ($('profCompletedCount')) $('profCompletedCount').textContent = String(completed);
 
@@ -193,71 +194,43 @@ function updateWithdrawPreview() {
   }
 }
 
-function getPreviewFeaturedFallback() {
-  const wallHref = state.iframeUrl || '#';
-  return [
-    {
-      id: 'gw_dice',
-      name: 'Dice Kingdom Adventure',
-      description: 'Roll & reach board level 15 for instant Gems',
-      gems: 850,
-      categories: ['Game'],
-      icon: '/assets/offer_game_dice.jpg',
-      url: wallHref,
-      isLauncher: true,
-    },
-    {
-      id: 'gw_castle',
-      name: 'Royal Castle Builder',
-      description: 'Upgrade stronghold to Level 12 on mobile',
-      gems: 620,
-      categories: ['Game'],
-      icon: '/assets/offer_game_kingdom.jpg',
-      url: wallHref,
-      isLauncher: true,
-    },
-    {
-      id: 'gw_apps',
-      name: 'Wallet Rewards Trial',
-      description: 'Install & test featured app for 3 minutes',
-      gems: 240,
-      categories: ['App'],
-      icon: '/assets/offer_app_rewards.jpg',
-      url: wallHref,
-      isLauncher: true,
-    },
-    {
-      id: 'gw_signup',
-      name: 'Partner Quick Sign Up',
-      description: 'Complete verified account registration',
-      gems: 150,
-      categories: ['Sign Up'],
-      icon: '/assets/offer_app_rewards.jpg',
-      url: wallHref,
-      isLauncher: true,
-    },
-    {
-      id: 'gw_survey',
-      name: 'Daily Brand Survey',
-      description: 'Share 5-minute feedback with GaintWall',
-      gems: 110,
-      categories: ['Survey'],
-      icon: '/assets/offer_game_dice.jpg',
-      url: wallHref,
-      isLauncher: true,
-    },
-  ];
+function normalizeTelegramUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  const handle = s.replace(/^@+/, '').replace(/^t\.me\//i, '').trim();
+  return handle ? `https://t.me/${encodeURIComponent(handle)}` : '';
+}
+
+function syncSupportLinks() {
+  const url = normalizeTelegramUrl(state.platformCfg.supportTelegram);
+  document.querySelectorAll('.js-tg-support').forEach((el) => {
+    if (url) {
+      el.href = url;
+      el.target = '_blank';
+      el.rel = 'noopener noreferrer';
+    } else {
+      el.href = '#';
+      el.removeAttribute('target');
+    }
+  });
 }
 
 function renderOffers() {
+  const wrap = $('liveOffersWrap');
+  const grid = $('offersGrid');
+  if (!state.offers || state.offers.length === 0) {
+    if (wrap) wrap.classList.add('hidden');
+    if (grid) grid.innerHTML = '';
+    return;
+  }
+  if (wrap) wrap.classList.remove('hidden');
+
   const q = ($('offerSearch').value || '').trim().toLowerCase();
   const cat = state.selectedCat;
   const sortBy = $('offerSort').value;
-  const grid = $('offersGrid');
 
-  const source = state.offers.length > 0 ? state.offers : getPreviewFeaturedFallback();
-
-  let list = source.filter((o) => {
+  let list = state.offers.filter((o) => {
     if (cat !== 'all') {
       const joined = `${(o.categories || []).join(' ')} ${o.name || ''}`.toLowerCase();
       if (cat === 'signup' && !joined.includes('sign')) return false;
@@ -275,7 +248,7 @@ function renderOffers() {
   else if (sortBy === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
   if (!list.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);background:var(--surface);border:1px solid var(--border);border-radius:14px;">No tasks match "${escapeHtml(q || cat)}". Try "All" or open a Wall below.</div>`;
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);background:var(--surface);border:1px solid var(--border);border-radius:14px;">No live offers match "${escapeHtml(q || cat)}".</div>`;
     return;
   }
 
@@ -284,8 +257,8 @@ function renderOffers() {
       const catLabel = (o.categories && o.categories[0]) || 'Task';
       const thumbHtml = o.icon
         ? `<img src="${escapeHtml(o.icon)}" alt="${escapeHtml(o.name)}" loading="lazy" onerror="this.style.display='none'" />`
-        : `<div style="width:100%;height:100%;background:${o.bg || '#eef2ff'};display:flex;align-items:center;justify-content:center;">
-             <i data-lucide="${escapeHtml(o.iconSvg || 'sparkles')}" style="width:34px;height:34px;color:${o.color || '#4f46e5'};"></i>
+        : `<div style="width:100%;height:100%;background:#eef2ff;display:flex;align-items:center;justify-content:center;">
+             <i data-lucide="sparkles" style="width:30px;height:30px;color:#4f46e5;"></i>
            </div>`;
 
       return `
@@ -305,13 +278,8 @@ function renderOffers() {
 
   grid.querySelectorAll('.oc-offer-card').forEach((card) => {
     card.addEventListener('click', () => {
-      const found = source.find((x) => x.id === card.dataset.offerId);
-      if (!found) return;
-      if (found.isLauncher) {
-        openWallView();
-      } else {
-        openOfferModal(found);
-      }
+      const found = state.offers.find((x) => x.id === card.dataset.offerId);
+      if (found) openOfferModal(found);
     });
   });
   refreshIcons();
@@ -530,6 +498,7 @@ function attachListeners(user) {
         const notice = (state.platformCfg.notice || '').trim();
         $('siteNoticeBar').classList.toggle('hidden', !notice);
         $('siteNoticeText').textContent = notice;
+        syncSupportLinks();
       }
       renderBalanceAndRates();
       updateWithdrawMethodUI();
@@ -613,9 +582,30 @@ $('authForm').addEventListener('submit', async (e) => {
   b.addEventListener('click', () => signOut(auth));
 });
 
-$('btnRefreshOffers').addEventListener('click', () => {
-  fetchOffers();
-  showToast('Syncing tasks...');
+[$('btnRefreshOffers'), $('btnRefreshWall')].forEach((b) => {
+  if (b) b.addEventListener('click', () => {
+    fetchOffers();
+    showToast('Refreshing live offers...');
+  });
+});
+
+// Listen to public settings even before login so Landing Support button works immediately
+onValue(ref(db, 'settings/platform'), (snap) => {
+  const p = snap.val();
+  if (p && typeof p === 'object') {
+    state.platformCfg = { ...state.platformCfg, ...p };
+    syncSupportLinks();
+  }
+});
+
+document.querySelectorAll('.js-tg-support').forEach((el) => {
+  el.addEventListener('click', (e) => {
+    const url = normalizeTelegramUrl(state.platformCfg.supportTelegram);
+    if (!url) {
+      e.preventDefault();
+      showToast('Support Telegram is not configured by admin yet.', 'error');
+    }
+  });
 });
 
 [$('cardGaintWallMain'), $('cardGaintWallGames'), $('cardGaintWallSurveys')].forEach((c) => {
