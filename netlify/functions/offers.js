@@ -71,7 +71,10 @@ exports.handler = async (event) => {
 
     const apiKey = String(process.env.GAINTWALL_API_KEY || cfg.gaintwallApiKey || '').trim();
     const apiSecret = String(process.env.GAINTWALL_API_SECRET || '').trim();
-    const placementId = String(process.env.GAINTWALL_PLACEMENT_ID || cfg.gaintwallPlacementId || 'eFNYs1xOhH7HtfDN3HOJbcViGcgax10H').trim();
+    const rawPlacement = String(process.env.GAINTWALL_PLACEMENT_ID || cfg.gaintwallPlacementId || '').trim();
+    const placementId = (!rawPlacement || rawPlacement === '7f030b44dd856f4d874d691d38222eca')
+      ? 'eFNYs1xOhH7HtfDN3HOJbcViGcgaxl0H'
+      : rawPlacement;
     const configuredEndpoint = String(process.env.GAINTWALL_OFFERS_ENDPOINT || cfg.gaintwallOffersEndpoint || '').trim();
     const exchangeRate = Number(cfg.exchangeRate || 55);
     const offerwallBaseUrl = String(process.env.GAINTWALL_OFFERWALL_URL || cfg.gaintwallOfferwallUrl || 'https://gaintwall.com/offerwall').trim();

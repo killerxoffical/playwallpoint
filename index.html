@@ -582,38 +582,38 @@
 
         <!-- SCREEN 1: EARN (Real Offers & Live GaintWall Only — Zero Fake Games) -->
         <section id="scr-earn">
-          <div id="earnCatalogView">
-            <div class="dash-stats-ribbon">
-              <div class="dash-stat-mini">
-                <span class="dash-stat-ic" style="background:#ecfdf5;color:#059669;"><i data-lucide="trending-up" style="width:18px;height:18px;"></i></span>
-                <div>
-                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Lifetime Earned</div>
-                  <div id="dashEarnedVal" style="font-size:0.96rem;font-weight:800;color:var(--text);">0 Gems</div>
-                </div>
-              </div>
-              <div class="dash-stat-mini">
-                <span class="dash-stat-ic" style="background:#eef2ff;color:#4f46e5;"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></span>
-                <div>
-                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Completed Offers</div>
-                  <div id="dashCompletedVal" style="font-size:0.96rem;font-weight:800;color:var(--text);">0</div>
-                </div>
-              </div>
-              <div class="dash-stat-mini">
-                <span class="dash-stat-ic" style="background:#fffbeb;color:#d97706;"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></span>
-                <div>
-                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Payout Cycle</div>
-                  <div style="font-size:0.96rem;font-weight:800;color:var(--text);">NET 30</div>
-                </div>
-              </div>
-              <div class="dash-stat-mini">
-                <span class="dash-stat-ic" style="background:#f0f9ff;color:#0284c7;"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span>
-                <div>
-                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Postback Status</div>
-                  <div style="font-size:0.96rem;font-weight:800;color:#059669;">Active</div>
-                </div>
+          <div class="dash-stats-ribbon">
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#ecfdf5;color:#059669;"><i data-lucide="trending-up" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Lifetime Earned</div>
+                <div id="dashEarnedVal" style="font-size:0.96rem;font-weight:800;color:var(--text);">0 Gems</div>
               </div>
             </div>
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#eef2ff;color:#4f46e5;"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Completed Offers</div>
+                <div id="dashCompletedVal" style="font-size:0.96rem;font-weight:800;color:var(--text);">0</div>
+              </div>
+            </div>
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#fffbeb;color:#d97706;"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Payout Cycle</div>
+                <div style="font-size:0.96rem;font-weight:800;color:var(--text);">NET 30</div>
+              </div>
+            </div>
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#f0f9ff;color:#0284c7;"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Postback Status</div>
+                <div style="font-size:0.96rem;font-weight:800;color:#059669;">Active</div>
+              </div>
+            </div>
+          </div>
 
+          <div id="earnCatalogView">
             <div id="liveOffersWrap" class="hidden">
               <div class="toolbar">
                 <div class="pill-row" id="categoryPills">
@@ -725,18 +725,25 @@
           </div>
 
           <div id="offerwallFramePanel" class="hidden">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:10px 14px;background:var(--white);border:1px solid var(--border);border-radius:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <button id="btnBackToEarnGrid" type="button" class="btn btn-outline btn-sm">← Back</button>
-                <span style="font-size:0.82rem;color:var(--text-secondary);font-weight:600;">Tracking UID: <strong id="wallUidPreview" class="mono" style="color:var(--text);">—</strong></span>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:10px 14px;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-xs);">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button id="btnBackToEarnGrid" type="button" class="btn btn-outline btn-sm">← Walls</button>
+                <span class="live-dot">Live Offerwall</span>
+                <span style="font-size:0.8rem;color:var(--text-secondary);font-weight:600;">UID: <strong id="wallUidPreview" class="mono" style="color:var(--text);">—</strong></span>
               </div>
-              <a id="btnExternalWallLink" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">
-                <i data-lucide="external-link" style="width:14px;height:14px;"></i>
-                <span>Open in New Tab</span>
-              </a>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button id="btnReloadWallFrame" type="button" class="btn btn-outline btn-sm">
+                  <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
+                  <span>Refresh</span>
+                </button>
+                <a id="btnExternalWallLink" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">
+                  <i data-lucide="external-link" style="width:14px;height:14px;"></i>
+                  <span>Full Screen</span>
+                </a>
+              </div>
             </div>
             <div class="offerwall-frame-wrap">
-              <iframe id="gaintwallIframe" class="offerwall-frame" title="GaintWall Offerwall" loading="lazy"></iframe>
+              <iframe id="gaintwallIframe" class="offerwall-frame" title="GaintWall Offerwall" allow="clipboard-write; fullscreen"></iframe>
             </div>
           </div>
         </section>

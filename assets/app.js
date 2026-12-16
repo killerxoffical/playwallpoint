@@ -52,7 +52,7 @@ const state = {
     methods: { bkash: true, nagad: true, rocket: true, binance: true },
   },
   platformCfg: {
-    gaintwallPlacementId: '7f030b44dd856f4d874d691d38222eca',
+    gaintwallPlacementId: 'eFNYs1xOhH7HtfDN3HOJbcViGcgaxl0H',
     gaintwallApiKey: '',
     gaintwallOfferwallUrl: 'https://gaintwall.com/offerwall',
     supportTelegram: '',
@@ -401,17 +401,27 @@ async function fetchOffers() {
   }
 
   const uid = state.user.uid;
-  const fallbackKey = state.platformCfg.gaintwallApiKey || state.platformCfg.gaintwallPlacementId || '';
+  const rawKey = state.platformCfg.gaintwallApiKey || state.platformCfg.gaintwallPlacementId || '';
+  const fallbackKey = (!rawKey || rawKey === '7f030b44dd856f4d874d691d38222eca')
+    ? 'eFNYs1xOhH7HtfDN3HOJbcViGcgaxl0H'
+    : rawKey;
   const baseUrl = state.platformCfg.gaintwallOfferwallUrl || 'https://gaintwall.com/offerwall';
   const wallUrl = state.iframeUrl || (fallbackKey ? `${baseUrl}?apiKey=${encodeURIComponent(fallbackKey)}&userId=${encodeURIComponent(uid)}` : '');
   state.iframeUrl = wallUrl;
 
   if (wallUrl) {
     $('btnExternalWallLink').href = wallUrl;
-    $('gaintwallIframe').src = wallUrl;
+    if ($('gaintwallIframe').src !== wallUrl) {
+      $('gaintwallIframe').src = wallUrl;
+    }
   }
   $('wallUidPreview').textContent = uid;
   renderOffers();
+
+  // In live Offerwall mode (when no native API offer cards are returned), open the live GaintWall Offerwall directly
+  if ((!state.offers || state.offers.length === 0) && wallUrl) {
+    openWallView();
+  }
 }
 
 function clearSubscriptions() {
@@ -698,6 +708,15 @@ if ($('cardGaintWallMain')) $('cardGaintWallMain').addEventListener('click', () 
 if ($('cardGaintWallGames')) $('cardGaintWallGames').addEventListener('click', () => handleWallCardClick('game'));
 if ($('cardGaintWallSurveys')) $('cardGaintWallSurveys').addEventListener('click', () => handleWallCardClick('survey'));
 if ($('btnBackToEarnGrid')) $('btnBackToEarnGrid').addEventListener('click', closeWallView);
+if ($('btnReloadWallFrame')) {
+  $('btnReloadWallFrame').addEventListener('click', () => {
+    const f = $('gaintwallIframe');
+    if (f && state.iframeUrl) {
+      f.src = `${state.iframeUrl}${state.iframeUrl.includes('?') ? '&' : '?'}_r=${Date.now()}`;
+      showToast('Refreshing live offers...', 'info');
+    }
+  });
+}
 
 $('offerSearch').addEventListener('input', renderOffers);
 $('offerSort').addEventListener('change', renderOffers);
