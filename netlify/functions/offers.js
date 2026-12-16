@@ -1,6 +1,6 @@
 'use strict';
 
-const { rtdbRequest, verifyFirebaseIdToken, sanitizeKey } = require('./_firebase');
+const { getRtdbUrl, rtdbRequest, verifyFirebaseIdToken, sanitizeKey } = require('./_firebase');
 
 function normalizeOffer(raw, exchangeRate = 55) {
   if (!raw || typeof raw !== 'object') return null;
@@ -66,8 +66,19 @@ exports.handler = async (event) => {
   }
 
   try {
-    const cfgRes = await rtdbRequest('settings/platform');
-    const cfg = (cfgRes.data && typeof cfgRes.data === 'object') ? cfgRes.data : {};
+    let cfg = {};
+    try {
+      const cfgRes = await rtdbRequest('settings/platform');
+      if (cfgRes && cfgRes.data && typeof cfgRes.data === 'object') cfg = cfgRes.data;
+    } catch {
+      try {
+        const pubRes = await fetch(`${getRtdbUrl()}/settings/platform.json`);
+        if (pubRes.ok) {
+          const pubJson = await pubRes.json();
+          if (pubJson && typeof pubJson === 'object') cfg = pubJson;
+        }
+      } catch {}
+    }
 
     const apiKey = String(process.env.GAINTWALL_API_KEY || cfg.gaintwallApiKey || '').trim();
     const apiSecret = String(process.env.GAINTWALL_API_SECRET || '').trim();
