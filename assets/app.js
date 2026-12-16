@@ -732,7 +732,10 @@ async function syncReferralAccount(user) {
   const fallbackCode = `PWP${String(user.uid || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
   applyReferralCodeUI(state.profile?.referralCode || fallbackCode);
   let refCode = '';
-  try { refCode = localStorage.getItem('pwp_ref_code') || ''; } catch {}
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    refCode = (sp.get('ref') || localStorage.getItem('pwp_ref_code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+  } catch {}
   try {
     const token = await user.getIdToken();
     const res = await fetch('/api/referral', {
