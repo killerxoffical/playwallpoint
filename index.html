@@ -177,11 +177,19 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="authPass">Password</label>
-              <input id="authPass" type="password" class="input" placeholder="Minimum 6 characters" required autocomplete="current-password" />
+              <div class="pass-wrap">
+                <input id="authPass" type="password" class="input" placeholder="Minimum 6 characters" required autocomplete="current-password" />
+                <button id="btnTogglePass" type="button" class="pass-eye-btn" aria-label="Toggle password visibility">
+                  <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                </button>
+              </div>
             </div>
             <button id="btnAuthSubmit" type="submit" class="btn btn-green btn-lg" style="width:100%;">
               Start Earning Now
             </button>
+            <p style="margin:12px 0 0;text-align:center;font-size:0.74rem;color:var(--text-muted);">
+              Free forever • Encrypted SHA-256 tracking • No card required
+            </p>
           </form>
         </div>
       </div>
@@ -342,8 +350,32 @@
       </div>
     </section>
 
-    <!-- Vibrant Freecash-Style Cashout Partner Tiles -->
+    <!-- Interactive Gems Estimator + Vibrant Cashout Partner Tiles -->
     <section id="cashouts" class="fc-cashout-section">
+      <div class="fc-calc-card reveal">
+        <div>
+          <span class="badge badge-emerald" style="margin-bottom:8px;">Earning Estimator</span>
+          <h2 style="margin:0 0 6px;font-size:clamp(1.35rem,2.4vw,1.8rem);font-weight:800;letter-spacing:-0.025em;">See how fast your Gems stack up</h2>
+          <p style="margin:0 0 12px;font-size:0.88rem;color:var(--text-secondary);">Slide to estimate monthly Gems based on casual mobile game milestones.</p>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;color:var(--text);">
+            <span>Game Milestones / Week</span>
+            <strong id="calcGamesLabel" class="mono" style="color:var(--green-dark);">4 Games / Week</strong>
+          </div>
+          <input id="calcGamesRange" type="range" min="1" max="12" value="4" class="fc-range" aria-label="Games per week" />
+          <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--text-muted);font-weight:600;">
+            <span>Casual (1/wk)</span>
+            <span>Active (6/wk)</span>
+            <span>Pro Gamer (12/wk)</span>
+          </div>
+        </div>
+        <div class="fc-calc-result">
+          <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;">Estimated Monthly Gems</div>
+          <div id="calcMonthlyGems" class="display-font" style="font-size:2.35rem;font-weight:900;color:#00c875;line-height:1.15;margin:8px 0;">4,800 Gems</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:14px;">Qualifies for NET 30 Cashout (1,500+ Min)</div>
+          <button id="btnCalcStart" type="button" class="btn btn-green btn-sm" style="width:100%;">Start Playing Free →</button>
+        </div>
+      </div>
+
       <div style="text-align:center;max-width:580px;margin:0 auto 32px;">
         <h2 style="margin:0 0 8px;font-size:clamp(1.55rem,2.8vw,2.2rem);font-weight:800;letter-spacing:-0.03em;">Cashout Your Way</h2>
         <p style="margin:0;font-size:0.94rem;color:var(--text-secondary);">Fast local Bangladesh wallets and global Binance crypto payouts.</p>
@@ -418,13 +450,46 @@
     </section>
 
     <footer class="pub-footer">
-      <div class="pub-footer-inner">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" style="width:30px;height:30px;" />
-          <strong style="color:var(--text);">PlayWallPoint</strong>
-          <span>• © 2026 All rights reserved.</span>
+      <div class="pub-footer-grid">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" style="width:36px;height:36px;" />
+            <strong class="display-font" style="color:#ffffff;font-size:1.15rem;">PlayWallPoint</strong>
+          </div>
+          <p style="margin:0;font-size:0.84rem;line-height:1.6;max-width:300px;">
+            Play verified mobile games, collect Gems automatically via GaintWall postbacks, and withdraw under our NET 30 payout schedule.
+          </p>
         </div>
-        <span>Powered by GaintWall</span>
+        <div>
+          <h4>Platform</h4>
+          <div class="pub-footer-links">
+            <a href="#game-genres">Play Games</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#cashouts">Cashouts</a>
+            <a href="#faq">FAQ</a>
+          </div>
+        </div>
+        <div>
+          <h4>Payout Methods</h4>
+          <div class="pub-footer-links">
+            <a href="#cashouts">bKash Wallet</a>
+            <a href="#cashouts">Nagad Wallet</a>
+            <a href="#cashouts">Rocket Banking</a>
+            <a href="#cashouts">Binance Pay / USDT</a>
+          </div>
+        </div>
+        <div>
+          <h4>Help &amp; Support</h4>
+          <div class="pub-footer-links">
+            <a href="#" class="js-tg-support">Telegram Support</a>
+            <a href="#faq">NET 30 Payout Policy</a>
+            <a href="#hero-auth-card">Create Account</a>
+          </div>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>© 2026 PlayWallPoint. All rights reserved.</span>
+        <span>Official GaintWall Offerwall Partner</span>
       </div>
     </footer>
   </div>
@@ -518,6 +583,37 @@
         <!-- SCREEN 1: EARN (Real Offers & Live GaintWall Only — Zero Fake Games) -->
         <section id="scr-earn">
           <div id="earnCatalogView">
+            <div class="dash-stats-ribbon">
+              <div class="dash-stat-mini">
+                <span class="dash-stat-ic" style="background:#ecfdf5;color:#059669;"><i data-lucide="trending-up" style="width:18px;height:18px;"></i></span>
+                <div>
+                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Lifetime Earned</div>
+                  <div id="dashEarnedVal" style="font-size:0.96rem;font-weight:800;color:var(--text);">0 Gems</div>
+                </div>
+              </div>
+              <div class="dash-stat-mini">
+                <span class="dash-stat-ic" style="background:#eef2ff;color:#4f46e5;"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></span>
+                <div>
+                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Completed Offers</div>
+                  <div id="dashCompletedVal" style="font-size:0.96rem;font-weight:800;color:var(--text);">0</div>
+                </div>
+              </div>
+              <div class="dash-stat-mini">
+                <span class="dash-stat-ic" style="background:#fffbeb;color:#d97706;"><i data-lucide="calendar-clock" style="width:18px;height:18px;"></i></span>
+                <div>
+                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Payout Cycle</div>
+                  <div style="font-size:0.96rem;font-weight:800;color:var(--text);">NET 30</div>
+                </div>
+              </div>
+              <div class="dash-stat-mini">
+                <span class="dash-stat-ic" style="background:#f0f9ff;color:#0284c7;"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span>
+                <div>
+                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Postback Status</div>
+                  <div style="font-size:0.96rem;font-weight:800;color:#059669;">Active</div>
+                </div>
+              </div>
+            </div>
+
             <div id="liveOffersWrap" class="hidden">
               <div class="toolbar">
                 <div class="pill-row" id="categoryPills">

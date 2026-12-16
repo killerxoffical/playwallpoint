@@ -145,6 +145,8 @@ function renderBalanceAndRates() {
   try { localStorage.setItem('pwp_cached_gems', fmtGems(gems)); } catch {}
   if ($('profTotalEarned')) $('profTotalEarned').textContent = `${fmtGems(earned)} Gems`;
   if ($('profCompletedCount')) $('profCompletedCount').textContent = String(completed);
+  if ($('dashEarnedVal')) $('dashEarnedVal').textContent = `${fmtGems(earned)} Gems`;
+  if ($('dashCompletedVal')) $('dashCompletedVal').textContent = String(completed);
 
   document.querySelectorAll('.wd-bdt-rate-hint').forEach((el) => {
     el.textContent = `1 Gem = ৳${bdtRate} BDT`;
@@ -554,6 +556,57 @@ if ($('btnBottomCta')) {
     $('hero-auth-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('authName').focus();
   });
+}
+
+if ($('btnCalcStart')) {
+  $('btnCalcStart').addEventListener('click', () => {
+    setAuthMode(true);
+    $('hero-auth-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('authName').focus();
+  });
+}
+
+// Password show/hide toggle
+if ($('btnTogglePass') && $('authPass')) {
+  $('btnTogglePass').addEventListener('click', () => {
+    const inp = $('authPass');
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    $('btnTogglePass').innerHTML = isPass
+      ? '<i data-lucide="eye-off" style="width:17px;height:17px;"></i>'
+      : '<i data-lucide="eye" style="width:17px;height:17px;"></i>';
+    refreshIcons();
+  });
+}
+
+// Interactive Gems Estimator Slider
+if ($('calcGamesRange')) {
+  const updateCalc = () => {
+    const wk = Number($('calcGamesRange').value || 4);
+    const monthly = wk * 4 * 300;
+    if ($('calcGamesLabel')) $('calcGamesLabel').textContent = `${wk} ${wk === 1 ? 'Game' : 'Games'} / Week`;
+    if ($('calcMonthlyGems')) $('calcMonthlyGems').textContent = `${monthly.toLocaleString()} Gems`;
+  };
+  $('calcGamesRange').addEventListener('input', updateCalc);
+  updateCalc();
+}
+
+// Smooth scroll reveal for flagship polish
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) {
+          en.target.classList.add('in-view');
+          io.unobserve(en.target);
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+} else {
+  document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in-view'));
 }
 
 $('btnGoogleSignIn').addEventListener('click', async () => {
