@@ -302,10 +302,14 @@ function openOfferModal(offer) {
     evWrap.classList.remove('hidden');
     evList.innerHTML = offer.events
       .map(
-        (ev) => `<div style="display:flex;justify-content:space-between;">
-          <span>${escapeHtml(ev.name || ev.event_name || 'Step')}</span>
-          <strong class="mono" style="color:var(--emerald);">+${fmtGems(ev.reward || ev.gems || 0)} Gems</strong>
-        </div>`
+        (ev) => {
+          const stepTitle = ev.name || ev.title || ev.event_name || ev.description || 'Milestone';
+          const stepReward = ev.payout_local ?? ev.reward ?? ev.gems ?? (ev.payout ? Number(ev.payout) * 55 : 0);
+          return `<div style="display:flex;justify-content:space-between;gap:10px;">
+            <span>${escapeHtml(stepTitle)}</span>
+            <strong class="mono" style="color:var(--emerald);white-space:nowrap;">+${fmtGems(stepReward)} Gems</strong>
+          </div>`;
+        }
       )
       .join('');
   } else {
@@ -677,9 +681,22 @@ document.querySelectorAll('.js-tg-support').forEach((el) => {
   });
 });
 
-[$('cardGaintWallMain'), $('cardGaintWallGames'), $('cardGaintWallSurveys')].forEach((c) => {
-  if (c) c.addEventListener('click', openWallView);
-});
+function handleWallCardClick(cat) {
+  if (state.offers && state.offers.length > 0) {
+    state.selectedCat = cat || 'all';
+    $('categoryPills').querySelectorAll('.pill-btn').forEach((x) => {
+      x.classList.toggle('active', x.dataset.cat === state.selectedCat);
+    });
+    renderOffers();
+    $('liveOffersWrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  openWallView();
+}
+
+if ($('cardGaintWallMain')) $('cardGaintWallMain').addEventListener('click', () => handleWallCardClick('all'));
+if ($('cardGaintWallGames')) $('cardGaintWallGames').addEventListener('click', () => handleWallCardClick('game'));
+if ($('cardGaintWallSurveys')) $('cardGaintWallSurveys').addEventListener('click', () => handleWallCardClick('survey'));
 if ($('btnBackToEarnGrid')) $('btnBackToEarnGrid').addEventListener('click', closeWallView);
 
 $('offerSearch').addEventListener('input', renderOffers);

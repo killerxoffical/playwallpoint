@@ -5,31 +5,43 @@ const { rtdbRequest, verifyFirebaseIdToken, sanitizeKey } = require('./_firebase
 function normalizeOffer(raw, exchangeRate = 55) {
   if (!raw || typeof raw !== 'object') return null;
   const payout = Number(raw.payout || raw.payout_usd || raw.amount_usd || 0);
-  const explicitReward = Number(raw.reward || raw.currency_amount || raw.points || raw.gems || 0);
-  const gems = explicitReward > 0 ? Math.round(explicitReward * 100) / 100 : Math.round(payout * exchangeRate * 100) / 100;
-  const cats = Array.isArray(raw.categories)
-    ? raw.categories
+  const explicitReward = Number(
+    raw.payout_local || raw.reward || raw.currency_amount || raw.points || raw.gems || 0
+  );
+  const gems = explicitReward > 0
+    ? Math.round(explicitReward * 100) / 100
+    : Math.round(payout * exchangeRate * 100) / 100;
+  const cats = Array.isArray(raw.categories) && raw.categories.length
+    ? raw.categories.map((c) => String(c))
     : raw.category
     ? [String(raw.category)]
-    : ['Task'];
-  const devices = Array.isArray(raw.devices)
-    ? raw.devices
+    : ['Game'];
+  const devices = Array.isArray(raw.platforms) && raw.platforms.length
+    ? raw.platforms.map((d) => String(d))
+    : Array.isArray(raw.devices) && raw.devices.length
+    ? raw.devices.map((d) => String(d))
     : raw.device || raw.os
     ? [String(raw.device || raw.os)]
     : ['All Devices'];
+  const steps = Array.isArray(raw.steps) && raw.steps.length
+    ? raw.steps
+    : Array.isArray(raw.events)
+    ? raw.events
+    : [];
 
   return {
     id: String(raw.offer_id || raw.id || raw.campaign_id || ''),
-    name: String(raw.offer_name || raw.name || raw.title || 'Featured Offer'),
+    name: String(raw.name || raw.offer_name || raw.title || 'Featured Offer'),
     description: String(raw.description || raw.requirements || raw.instructions || 'Complete the task steps carefully to earn Gems automatically.'),
-    icon: String(raw.icon || raw.icon_url || raw.image || raw.thumbnail || ''),
-    url: String(raw.tracking_url || raw.click_url || raw.url || raw.link || ''),
+    icon: String(raw.image_url || raw.icon || raw.icon_url || raw.image || raw.thumbnail || ''),
+    url: String(raw.link || raw.tracking_url || raw.click_url || raw.url || ''),
     payoutUsd: payout,
     gems,
+    currency: String(raw.currency || 'GEMS'),
     categories: cats,
     devices,
     countries: Array.isArray(raw.countries) ? raw.countries : raw.country ? [String(raw.country)] : ['ALL'],
-    events: Array.isArray(raw.events) ? raw.events : [],
+    events: steps,
   };
 }
 
@@ -58,20 +70,19 @@ exports.handler = async (event) => {
     const cfg = (cfgRes.data && typeof cfgRes.data === 'object') ? cfgRes.data : {};
 
     const apiKey = String(process.env.GAINTWALL_API_KEY || cfg.gaintwallApiKey || '').trim();
-    const placementId = String(process.env.GAINTWALL_PLACEMENT_ID || cfg.gaintwallPlacementId || '7f030b44dd856f4d874d691d38222eca').trim();
-    const endpoint = String(process.env.GAINTWALL_OFFERS_ENDPOINT || cfg.gaintwallOffersEndpoint || '').trim();
+    const apiSecret = String(process.env.GAINTWALL_API_SECRET || '').trim();
+    const placementId = String(process.env.GAINTWALL_PLACEMENT_ID || cfg.gaintwallPlacementId || 'eFNYs1xOhH7HtfDN3HOJbcViGcgax10H').trim();
+    const configuredEndpoint = String(process.env.GAINTWALL_OFFERS_ENDPOINT || cfg.gaintwallOffersEndpoint || '').trim();
     const exchangeRate = Number(cfg.exchangeRate || 55);
     const offerwallBaseUrl = String(process.env.GAINTWALL_OFFERWALL_URL || cfg.gaintwallOfferwallUrl || 'https://gaintwall.com/offerwall').trim();
 
-    const userIp = (event.headers && (event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '').split(',')[0].trim()) || '';
-    const country = (event.headers && (event.headers['x-country'] || '')) || '';
-
     const activeApiKey = apiKey || placementId;
+    const endpoint = configuredEndpoint || (activeApiKey && apiSecret ? 'https://gaintwall.com/api/v1/offers' : '');
     const iframeUrl = activeApiKey
       ? `${offerwallBaseUrl}?apiKey=${encodeURIComponent(activeApiKey)}&userId=${encodeURIComponent(uid)}`
       : '';
 
-    if (!endpoint) {
+    if (!endpoint || !apiSecret) {
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -81,7 +92,7 @@ exports.handler = async (event) => {
           configured: Boolean(activeApiKey),
           offers: [],
           iframeUrl,
-          message: 'Configure GAINTWALL_OFFERS_ENDPOINT & GAINTWALL_API_KEY to load native API offer cards.',
+          message: 'Set GAINTWALL_API_KEY and GAINTWALL_API_SECRET in Netlify Environment Variables to load live GaintWall API offers.',
         }),
       };
     }
@@ -90,18 +101,19 @@ exports.handler = async (event) => {
     if (!urlObj.searchParams.has('apiKey') && !urlObj.searchParams.has('api_key') && activeApiKey) {
       urlObj.searchParams.set('apiKey', activeApiKey);
     }
-    if (uid && uid !== 'guest') {
-      urlObj.searchParams.set('userId', uid);
-      urlObj.searchParams.set('user_id', uid);
+    if (!urlObj.searchParams.has('apiSecret') && !urlObj.searchParams.has('api_secret') && apiSecret) {
+      urlObj.searchParams.set('apiSecret', apiSecret);
     }
-    if (userIp) urlObj.searchParams.set('ip', userIp);
-    if (country) urlObj.searchParams.set('country', country);
+    if (uid && uid !== 'guest' && !urlObj.searchParams.has('userId')) {
+      urlObj.searchParams.set('userId', uid);
+    }
+    if (!urlObj.searchParams.has('limit')) {
+      urlObj.searchParams.set('limit', '50');
+    }
 
     const apiRes = await fetch(urlObj.toString(), {
       headers: {
         'Accept': 'application/json',
-        'X-API-Key': activeApiKey,
-        'Authorization': activeApiKey ? `Bearer ${activeApiKey}` : '',
       },
     });
     const rawJson = await apiRes.json().catch(() => ({}));
