@@ -35,9 +35,8 @@
   <div id="authView" class="landing-page">
     <header class="pub-nav">
       <div class="pub-nav-inner">
-        <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;">
-          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" />
-          <div class="brand-title" style="font-size:1.22rem;">PlayWallPoint</div>
+        <a href="/" style="display:flex;align-items:center;text-decoration:none;color:inherit;" aria-label="PlayWallPoint Home">
+          <img src="/assets/logo_wordmark.png" alt="PlayWallPoint" class="brand-wordmark-nav" />
         </a>
 
         <nav class="pub-links" aria-label="Primary">
@@ -460,9 +459,8 @@
     <footer class="pub-footer">
       <div class="pub-footer-grid">
         <div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-            <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" style="width:36px;height:36px;" />
-            <strong class="display-font" style="color:#ffffff;font-size:1.15rem;">PlayWallPoint</strong>
+          <div style="display:flex;align-items:center;margin-bottom:12px;">
+            <img src="/assets/logo_wordmark.png" alt="PlayWallPoint" class="brand-wordmark-nav" />
           </div>
           <p style="margin:0;font-size:0.84rem;line-height:1.6;max-width:300px;">
             Play verified mobile games, collect Gems automatically via GaintWall postbacks, and withdraw under our NET 30 payout schedule.
@@ -490,6 +488,7 @@
           <h4>Help &amp; Support</h4>
           <div class="pub-footer-links">
             <a href="#" class="js-tg-support">Telegram Support</a>
+            <a href="#" class="js-open-policy">Privacy Policy &amp; Rules</a>
             <a href="#faq">NET 30 Payout Policy</a>
             <a href="#hero-auth-card">Create Account</a>
           </div>
@@ -508,12 +507,8 @@
   <div id="appShell" class="app-shell hidden">
     <aside class="sidebar" aria-label="Main navigation">
       <div>
-        <div class="brand-mark">
-          <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img" />
-          <div>
-            <div class="brand-title">PlayWallPoint</div>
-            <div class="brand-sub">Earn &amp; Cashout</div>
-          </div>
+        <div class="brand-mark" style="justify-content:center;padding:6px 4px 16px;">
+          <img src="/assets/logo_wordmark.png" alt="PlayWallPoint" class="brand-wordmark-sidebar" />
         </div>
 
         <nav class="nav-list">
@@ -541,6 +536,10 @@
       </div>
 
       <div class="sidebar-footer">
+        <button type="button" class="btn btn-outline btn-sm js-open-policy" style="width:100%;">
+          <i data-lucide="file-text" style="width:15px;height:15px;"></i>
+          <span>Privacy Policy &amp; Rules</span>
+        </button>
         <a href="#" class="btn-support-tg js-tg-support" style="width:100%;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.1 1.1 0 0 0-1.2-.2L2.6 10.6a1.1 1.1 0 0 0 .1 2.1l4.6 1.5 1.8 5.5a1 1 0 0 0 1.7.4l2.7-2.6 4.7 3.4a1.1 1.1 0 0 0 1.7-.7L22.2 4.8a1.1 1.1 0 0 0-.3-1.2ZM9.4 13.8l8.8-5.9-6.9 7.4-.3 2.9-1.3-3.9-.3-.5Z"/></svg>
           <span>Telegram Support</span>
@@ -649,16 +648,12 @@
             </div>
           </div>
 
-          <div class="antifraud-banner" role="alert">
-            <span class="antifraud-icon">
-              <i data-lucide="shield-alert" style="width:18px;height:18px;"></i>
-            </span>
-            <div>
-              <div class="antifraud-title">Strict Anti-Fraud &amp; Fair Play Notice</div>
-              <div class="antifraud-text">
-                Using <strong>VPNs, Proxies, Emulators, Multiple Accounts, Hacks, Bots, or Glitches</strong> is strictly prohibited. Any violation results in an <strong>instant permanent Account Ban</strong> and complete cancellation of all Gems &amp; pending withdrawals.
-              </div>
+          <div class="fairplay-strip" role="alert">
+            <div class="fairplay-strip-left">
+              <i data-lucide="shield-alert" style="width:17px;height:17px;color:#e11d48;flex-shrink:0;"></i>
+              <span><strong>Fair Play Notice:</strong> VPN, Proxy, Emulators, Multiple Accounts, Hacks or Glitches = <strong>Permanent Account Ban</strong> &amp; payout forfeiture.</span>
             </div>
+            <button type="button" class="fairplay-strip-btn js-open-policy">Privacy Policy &amp; Rules →</button>
           </div>
 
           <div id="earnCatalogView">
@@ -804,7 +799,7 @@
                 <h2 style="margin:0;font-size:1.15rem;font-weight:800;">Cashout Gems</h2>
                 <span class="badge badge-emerald">NET 30 Cycle</span>
               </div>
-              <p style="margin:0 0 18px;font-size:0.83rem;color:var(--text-secondary);">Minimum payout is <strong class="mono">1,500 Gems</strong>. Requests settle under the <strong>NET 30</strong> payout cycle.</p>
+              <p style="margin:0 0 18px;font-size:0.83rem;color:var(--text-secondary);">Rate: <strong class="mono">1 Gem = ৳1 Taka</strong> (bKash/Nagad/Rocket) • Minimum payout <strong class="mono">1,500 Gems</strong> • <strong>NET 30</strong> schedule. <button type="button" class="forgot-link-btn js-open-policy">Privacy &amp; Payout Policy</button></p>
 
               <div class="form-label">Select Payout Method</div>
               <div class="method-grid" id="withdrawMethodsGrid">
@@ -812,21 +807,21 @@
                   <img src="/assets/pay_bkash.png" alt="bKash" class="pay-logo-img" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">bKash</div>
-                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
+                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 Taka</div>
                   </div>
                 </button>
                 <button type="button" class="method-card" data-method="nagad">
                   <img src="/assets/pay_nagad.png" alt="Nagad" class="pay-logo-img" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">Nagad</div>
-                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
+                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 Taka</div>
                   </div>
                 </button>
                 <button type="button" class="method-card" data-method="rocket">
                   <img src="/assets/pay_rocket.png" alt="Rocket" class="pay-logo-img" />
                   <div>
                     <div style="font-weight:800;font-size:0.9rem;">Rocket</div>
-                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 BDT</div>
+                    <div class="wd-bdt-rate-hint" style="font-size:0.74rem;color:var(--text-muted);">1 Gem = ৳1 Taka</div>
                   </div>
                 </button>
                 <button type="button" class="method-card" data-method="binance">
@@ -990,16 +985,12 @@
             </div>
           </div>
 
-          <div class="antifraud-banner" role="alert">
-            <span class="antifraud-icon">
-              <i data-lucide="alert-triangle" style="width:18px;height:18px;"></i>
-            </span>
-            <div>
-              <div class="antifraud-title">Referral Integrity Warning</div>
-              <div class="antifraud-text">
-                Self-referrals, VPN/Proxy usage, fake accounts, emulators, or exploiting any hack/glitch will result in <strong>permanent account ban</strong> and zero payout for both accounts.
-              </div>
+          <div class="fairplay-strip" role="alert">
+            <div class="fairplay-strip-left">
+              <i data-lucide="alert-triangle" style="width:17px;height:17px;color:#e11d48;flex-shrink:0;"></i>
+              <span><strong>Referral Rules:</strong> Self-referrals, VPNs, fake accounts, or glitches void all 10% bonuses &amp; cause permanent ban.</span>
             </div>
+            <button type="button" class="fairplay-strip-btn js-open-policy">Read Full Policy →</button>
           </div>
 
           <div class="card" style="margin-bottom:18px;">
@@ -1287,16 +1278,12 @@
 
           <!-- Fair Play Rules & Account Actions -->
           <div class="card">
-            <div class="antifraud-banner" style="margin-bottom:16px;">
-              <span class="antifraud-icon">
-                <i data-lucide="shield-alert" style="width:18px;height:18px;"></i>
-              </span>
-              <div>
-                <div class="antifraud-title">Account Security &amp; Zero-Tolerance Ban Policy</div>
-                <div class="antifraud-text">
-                  Using <strong>VPNs, Proxies, Emulators, Modified APKs, Hacks, Glitches, or Multiple Accounts</strong> leads to an immediate permanent <strong>Account Ban</strong>. Banned accounts lose all Gems and referral bonuses without refund.
-                </div>
+            <div class="fairplay-strip" style="margin-bottom:14px;">
+              <div class="fairplay-strip-left">
+                <i data-lucide="shield-alert" style="width:17px;height:17px;color:#e11d48;flex-shrink:0;"></i>
+                <span><strong>Zero-Tolerance Ban Policy:</strong> No VPN, Proxy, Emulators, Hacks, Glitches, or Multiple Accounts allowed.</span>
               </div>
+              <button type="button" class="fairplay-strip-btn js-open-policy">Privacy Policy &amp; Terms →</button>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
               <a href="#" class="btn-support-tg js-tg-support">
@@ -1424,6 +1411,74 @@
         <i data-lucide="refresh-cw" style="width:17px;height:17px;"></i>
         <span>Update &amp; Refresh Now</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Detailed Privacy Policy, Terms & Anti-Fraud Policy Modal -->
+  <div id="policyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="policyModalTitle">
+    <div class="policy-modal-card">
+      <div class="policy-modal-head">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="/assets/logo.png" alt="PlayWallPoint" class="brand-logo-img" style="width:32px;height:32px;" />
+          <div>
+            <h3 id="policyModalTitle" style="margin:0;font-size:1.05rem;font-weight:800;color:var(--text);">Privacy Policy, Terms &amp; Anti-Fraud Rules</h3>
+            <div style="font-size:0.75rem;color:var(--text-muted);">PlayWallPoint Official Platform Guidelines • Effective 2026</div>
+          </div>
+        </div>
+        <button id="btnClosePolicyModal" type="button" class="btn btn-outline btn-sm" aria-label="Close policy">✕</button>
+      </div>
+
+      <div class="policy-modal-body">
+        <div class="policy-block policy-danger">
+          <h4><i data-lucide="shield-alert" style="width:17px;height:17px;"></i> 1. Strict Anti-Fraud, Anti-VPN &amp; Zero-Tolerance Ban Policy</h4>
+          <ul>
+            <li><strong>No VPN, Proxy, RDP, or DNS Spoofing:</strong> Completing offers or accessing PlayWallPoint while connected to any VPN, residential/datacenter proxy, or location changer will trigger an immediate permanent <strong>Account Ban</strong>.</li>
+            <li><strong>No Hacks, Glitches, Bots, or Modified APKs:</strong> Exploiting any bug, memory editor, game mod, automation script, or offerwall glitch is strictly forbidden.</li>
+            <li><strong>One Account Per Person &amp; Device:</strong> Creating multiple accounts, using Android emulators, or cloning apps to farm rewards or self-refer will result in permanent suspension of all linked accounts.</li>
+            <li><strong>Zero Payout on Violations:</strong> Accounts banned for fraud, VPN, hacks, or glitches forfeit <strong>100% of their Gems balance, referral earnings, and pending withdrawals</strong> without refund.</li>
+          </ul>
+        </div>
+
+        <div class="policy-block">
+          <h4><i data-lucide="wallet" style="width:17px;height:17px;color:#059669;"></i> 2. Gems Exchange Rate &amp; NET 30 Payout Policy</h4>
+          <ul>
+            <li><strong>Bangladesh Wallets (bKash, Nagad, Rocket):</strong> <strong>1 Gem = ৳1 Taka (BDT)</strong>.</li>
+            <li><strong>Crypto (Binance Pay / USDT BEP20 &amp; TRC20):</strong> <strong>120 Gems = 1 USDT</strong>.</li>
+            <li><strong>Minimum Withdrawal:</strong> <strong>1,500 Gems</strong> (৳1,500 Taka or $12.50 USDT) across all supported methods.</li>
+            <li><strong>NET 30 Verification Cycle:</strong> All withdrawal requests undergo fraud &amp; advertiser chargeback audit and settle under our <strong>NET 30</strong> schedule (30 days after submission).</li>
+          </ul>
+        </div>
+
+        <div class="policy-block">
+          <h4><i data-lucide="users" style="width:17px;height:17px;color:#4f46e5;"></i> 3. 10% Lifetime Referral Program Rules</h4>
+          <ul>
+            <li>Share your unique invite link to earn <strong>10% Gems</strong> automatically starting from your invited friend's <strong>first approved withdrawal</strong> — and on <strong>every approved withdrawal</strong> they complete afterward.</li>
+            <li>Self-referrals, duplicate devices, or referred users banned for VPN/glitches automatically disqualify and cancel referral bonuses.</li>
+          </ul>
+        </div>
+
+        <div class="policy-block">
+          <h4><i data-lucide="gamepad-2" style="width:17px;height:17px;color:#d97706;"></i> 4. Offer Tracking &amp; Advertiser Reversals</h4>
+          <ul>
+            <li>Always start games and offers directly from PlayWallPoint on a genuine mobile device with ad-blockers disabled so your unique UID tracks accurately.</li>
+            <li>Credits are verified server-to-server via encrypted SHA-256 postbacks from GaintWall. If an advertiser rejects or reverses a fraudulent conversion, the corresponding Gems are automatically deducted.</li>
+          </ul>
+        </div>
+
+        <div class="policy-block">
+          <h4><i data-lucide="lock" style="width:17px;height:17px;color:#0284c7;"></i> 5. Privacy Policy &amp; Data Security</h4>
+          <p style="margin:0 0 6px;">We collect only the minimum information required to operate your account and process payouts safely:</p>
+          <ul>
+            <li><strong>Account Data:</strong> Display name, email address, Firebase UID, and optional Telegram username (for payout &amp; support communication).</li>
+            <li><strong>Security &amp; Offer Logs:</strong> Offer completion postbacks, withdrawal account details, and anti-fraud IP/device signals from our offerwall partner (GaintWall).</li>
+            <li><strong>Protection:</strong> All data is encrypted in transit over HTTPS and never sold to third-party marketers. You may request account support or data removal anytime via official Telegram Support.</li>
+          </ul>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:4px;">
+          <button id="btnAcceptPolicyModal" type="button" class="btn btn-green">I Understand &amp; Agree</button>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -2288,6 +2288,147 @@ tr:last-child td { border-bottom: none; }
   text-decoration: underline;
 }
 
+/* ============================================================
+   WORDMARK LOGO & COMPACT FAIR PLAY + PRIVACY POLICY MODAL
+   ============================================================ */
+.brand-wordmark-nav {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.brand-wordmark-sidebar {
+  width: 100%;
+  max-width: 194px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.fairplay-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #fff1f2 0%, #fffbeb 100%);
+  border: 1px solid #fecdd3;
+  margin-bottom: 16px;
+  font-size: 0.8rem;
+  color: #881337;
+}
+
+.fairplay-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.fairplay-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #fda4af;
+  background: #ffffff;
+  color: #9f1239;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 140ms ease;
+}
+
+.fairplay-strip-btn:hover {
+  background: #9f1239;
+  color: #ffffff;
+  border-color: #9f1239;
+}
+
+.policy-modal-card {
+  width: 100%;
+  max-width: 680px;
+  background: var(--white);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 28px 60px -14px rgba(11, 18, 33, 0.28);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.policy-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+.policy-modal-body {
+  padding: 20px 22px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.policy-block {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.policy-block.policy-danger {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+
+.policy-block h4 {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.policy-block.policy-danger h4 {
+  color: #9f1239;
+}
+
+.policy-block p,
+.policy-block li {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.58;
+}
+
+.policy-block.policy-danger p,
+.policy-block.policy-danger li {
+  color: #881337;
+}
+
+.policy-block ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fc-game-card, .fc-pay-tile, .oc-offer-card, .wall-card, .btn { transition: none !important; }
 }

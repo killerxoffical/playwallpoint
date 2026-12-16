@@ -177,7 +177,7 @@ function renderBalanceAndRates() {
   if ($('dashCompletedVal')) $('dashCompletedVal').textContent = String(completed);
 
   document.querySelectorAll('.wd-bdt-rate-hint').forEach((el) => {
-    el.textContent = `1 Gem = ৳${bdtRate} BDT`;
+    el.textContent = `1 Gem = ৳${bdtRate} Taka`;
   });
   if ($('binanceRateHint')) $('binanceRateHint').textContent = `${usdtRate} Gems = 1 USDT`;
   if ($('wdAvailGems')) $('wdAvailGems').textContent = `${fmtGems(gems)} Gems`;
@@ -222,7 +222,7 @@ function updateWithdrawPreview() {
     $('wdReceivePreview').textContent = `$${usdt} USDT`;
   } else {
     const bdt = gems > 0 ? (gems * Number(state.payoutCfg.gemToBdt || 1)).toFixed(2) : '0.00';
-    $('wdReceivePreview').textContent = `৳${bdt} BDT`;
+    $('wdReceivePreview').textContent = `৳${bdt} Taka`;
   }
 }
 
@@ -1014,6 +1014,28 @@ $('btnCloseOfferModal').addEventListener('click', () => $('offerModal').classLis
 $('offerModal').addEventListener('click', (e) => {
   if (e.target === $('offerModal')) $('offerModal').classList.add('hidden');
 });
+
+// Privacy Policy, Terms & Anti-Fraud Modal
+function openPolicyModal(e) {
+  if (e) e.preventDefault();
+  if ($('policyModal')) {
+    $('policyModal').classList.remove('hidden');
+    refreshIcons();
+  }
+}
+function closePolicyModal() {
+  if ($('policyModal')) $('policyModal').classList.add('hidden');
+}
+document.querySelectorAll('.js-open-policy').forEach((el) => {
+  el.addEventListener('click', openPolicyModal);
+});
+if ($('btnClosePolicyModal')) $('btnClosePolicyModal').addEventListener('click', closePolicyModal);
+if ($('btnAcceptPolicyModal')) $('btnAcceptPolicyModal').addEventListener('click', closePolicyModal);
+if ($('policyModal')) {
+  $('policyModal').addEventListener('click', (e) => {
+    if (e.target === $('policyModal')) closePolicyModal();
+  });
+}
 
 document.querySelectorAll('.method-card').forEach((btn) => {
   btn.addEventListener('click', () => {
