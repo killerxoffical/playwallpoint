@@ -1,0 +1,12 @@
+{
+  "name": "playwallpoint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PlayWallPoint — Offerwall & Rewards Platform powered by GaintWall, Netlify Functions, and Firebase RTDB",
+  "scripts": {
+    "test": "node tests/postback.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

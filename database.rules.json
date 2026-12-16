@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "settings": {
+      ".read": true,
+      ".write": false
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "name": {
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        "email": {
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        "photoURL": {
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        "createdAt": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()"
+        },
+        "lastLoginAt": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "withdrawals": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$wid": {
+        ".read": "auth != null && data.child('uid').val() === auth.uid",
+        ".write": false
+      }
+    },
+    "postbacks": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": false
+    },
+    "admins": {
+      ".read": "auth != null",
+      ".write": false
+    }
+  }
+}
