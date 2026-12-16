@@ -10,6 +10,8 @@ const SUPPORTED_METHODS = {
   binance: { label: 'Binance Pay / USDT', currency: 'USDT', type: 'crypto' },
 };
 
+const NET30_MS = 30 * 24 * 60 * 60 * 1000;
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: JSON.stringify({ ok: false, error: 'Method Not Allowed' }) };
@@ -44,12 +46,12 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'Invalid Gems amount' }) };
     }
 
-    // Load live payout settings
+    // Load live payout settings (Default min 1500 Gems, NET 30 schedule)
     const cfgRes = await rtdbRequest('settings/payout');
     const cfg = (cfgRes.data && typeof cfgRes.data === 'object') ? cfgRes.data : {};
     const gemToBdt = Number(cfg.gemToBdt || 1);
     const gemsPerUsdt = Number(cfg.gemsPerUsdt || 120);
-    const minWithdrawGems = Number(method === 'binance' ? (cfg.minBinanceGems || 120) : (cfg.minWithdrawGems || 50));
+    const minWithdrawGems = Math.max(1500, Number(method === 'binance' ? (cfg.minBinanceGems || 1500) : (cfg.minWithdrawGems || 1500)));
 
     if (cfg.methods && cfg.methods[method] === false) {
       return { statusCode: 400, body: JSON.stringify({ ok: false, error: `${methodSpec.label} withdrawals are currently paused` }) };
@@ -57,7 +59,7 @@ exports.handler = async (event) => {
     if (gemsRequested < minWithdrawGems) {
       return {
         statusCode: 400,
-        body: JSON.stringify({ ok: false, error: `Minimum withdrawal for ${methodSpec.label} is ${minWithdrawGems} Gems` }),
+        body: JSON.stringify({ ok: false, error: `Minimum payout for ${methodSpec.label} is ${minWithdrawGems} Gems (NET 30)` }),
       };
     }
 
@@ -83,6 +85,7 @@ exports.handler = async (event) => {
     });
 
     const now = Date.now();
+    const eligibleAt = now + NET30_MS;
     const wid = `WD-${now}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const payoutAmount =
       methodSpec.currency === 'USDT'
@@ -101,8 +104,10 @@ exports.handler = async (event) => {
       network: method === 'binance' ? network : methodSpec.label,
       gems: gemsRequested,
       payoutAmount,
+      payoutTerm: 'NET 30',
+      eligibleAt,
       status: 'pending',
-      adminNote: '',
+      adminNote: 'Scheduled under NET 30 payout cycle',
       createdAt: now,
       updatedAt: now,
     };
@@ -117,6 +122,8 @@ exports.handler = async (event) => {
         gems: -gemsRequested,
         payoutAmount,
         currency: methodSpec.currency,
+        payoutTerm: 'NET 30',
+        eligibleAt,
         status: 'pending',
         createdAt: now,
       },

@@ -42,13 +42,13 @@ isSupported().then((ok) => {
 const state = {
   user: null,
   profile: null,
-  isSignup: false,
+  isSignup: true,
   screen: 'earn',
   payoutCfg: {
     gemToBdt: 1,
     gemsPerUsdt: 120,
-    minWithdrawGems: 50,
-    minBinanceGems: 120,
+    minWithdrawGems: 1500,
+    minBinanceGems: 1500,
     methods: { bkash: true, nagad: true, rocket: true, binance: true },
   },
   platformCfg: {
@@ -62,7 +62,6 @@ const state = {
   selectedCat: 'all',
   wdMethod: 'bkash',
   history: [],
-  withdrawals: [],
   actFilter: 'all',
   unsubs: [],
 };
@@ -91,24 +90,21 @@ function showToast(msg, type = 'info') {
   el.className = `toast ${type}`;
   el.textContent = msg;
   wrap.appendChild(el);
-  setTimeout(() => {
-    el.remove();
-  }, 3800);
+  setTimeout(() => el.remove(), 3800);
 }
 
 function fmtGems(n) {
   const num = Number(n) || 0;
-  return Number.isInteger(num) ? `${num}.00` : num.toFixed(2);
+  return Number.isInteger(num) ? String(num) : num.toFixed(2);
 }
 
 function fmtDate(ms) {
   if (!ms) return '—';
   try {
-    return new Date(Number(ms)).toLocaleString('en-GB', {
+    return new Date(Number(ms)).toLocaleDateString('en-GB', {
       day: '2-digit',
       month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
+      year: 'numeric',
     });
   } catch {
     return '—';
@@ -118,12 +114,12 @@ function fmtDate(ms) {
 function switchScreen(name) {
   state.screen = name;
   const titles = {
-    earn: 'Earn Gems',
-    wallet: 'Wallet & Cashout',
-    activity: 'Activity Ledger',
-    profile: 'Account & Help',
+    earn: 'Earn',
+    wallet: 'Cashout',
+    activity: 'Activity',
+    profile: 'Profile',
   };
-  $('pageTitle').textContent = titles[name] || 'PlayWallPoint';
+  if ($('pageTitle')) $('pageTitle').textContent = titles[name] || 'PlayWallPoint';
 
   ['earn', 'wallet', 'activity', 'profile'].forEach((s) => {
     const el = $(`scr-${s}`);
@@ -144,16 +140,17 @@ function renderBalanceAndRates() {
   const usdtRate = Number(state.payoutCfg.gemsPerUsdt || 120);
 
   if ($('topGems')) $('topGems').textContent = `${fmtGems(gems)} Gems`;
-  if ($('kpiGems')) $('kpiGems').textContent = `${fmtGems(gems)} Gems`;
-  if ($('kpiEarned')) $('kpiEarned').textContent = `${fmtGems(earned)} Gems`;
-  if ($('kpiCompleted')) $('kpiCompleted').textContent = String(completed);
+  if ($('profTotalEarned')) $('profTotalEarned').textContent = `${fmtGems(earned)} Gems`;
+  if ($('profCompletedCount')) $('profCompletedCount').textContent = String(completed);
 
-  // Rates ONLY inside Withdraw screen
   document.querySelectorAll('.wd-bdt-rate-hint').forEach((el) => {
     el.textContent = `1 Gem = ৳${bdtRate} BDT`;
   });
   if ($('binanceRateHint')) $('binanceRateHint').textContent = `${usdtRate} Gems = 1 USDT`;
   if ($('wdAvailGems')) $('wdAvailGems').textContent = `${fmtGems(gems)} Gems`;
+
+  const net30Date = fmtDate(Date.now() + 30 * 86400000);
+  if ($('wdNet30Date')) $('wdNet30Date').textContent = `NET 30 (${net30Date})`;
 
   updateWithdrawPreview();
 }
@@ -174,10 +171,14 @@ function updateWithdrawMethodUI() {
   $('wdAccountLabel').textContent = labels[m][0];
   $('wdAccount').placeholder = labels[m][1];
 
-  const minReq = isCrypto
-    ? Number(state.payoutCfg.minBinanceGems || 120)
-    : Number(state.payoutCfg.minWithdrawGems || 50);
-  $('wdMinLabel').textContent = `${minReq} Gems`;
+  const minReq = Math.max(
+    1500,
+    isCrypto
+      ? Number(state.payoutCfg.minBinanceGems || 1500)
+      : Number(state.payoutCfg.minWithdrawGems || 1500)
+  );
+  $('wdGems').min = String(minReq);
+  $('wdMinLabel').textContent = `${minReq.toLocaleString()} Gems`;
   updateWithdrawPreview();
 }
 
@@ -192,17 +193,73 @@ function updateWithdrawPreview() {
   }
 }
 
+function getPreviewFeaturedFallback() {
+  const wallHref = state.iframeUrl || '#';
+  return [
+    {
+      id: 'gw_games',
+      name: 'Play Mobile Games',
+      description: 'Complete level milestones & earn big Gem drops',
+      gems: 450,
+      categories: ['Game'],
+      url: wallHref,
+      bg: 'linear-gradient(135deg,#eef2ff,#c7d2fe)',
+      color: '#4f46e5',
+      iconSvg: 'gamepad-2',
+      isLauncher: true,
+    },
+    {
+      id: 'gw_apps',
+      name: 'App Install & Open',
+      description: 'Download & test apps for 3 minutes',
+      gems: 180,
+      categories: ['App'],
+      url: wallHref,
+      bg: 'linear-gradient(135deg,#ecfdf5,#a7f3d0)',
+      color: '#059669',
+      iconSvg: 'smartphone',
+      isLauncher: true,
+    },
+    {
+      id: 'gw_signup',
+      name: 'Partner Sign Ups',
+      description: 'Verify email registration on partner apps',
+      gems: 120,
+      categories: ['Sign Up'],
+      url: wallHref,
+      bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)',
+      color: '#db2777',
+      iconSvg: 'user-plus',
+      isLauncher: true,
+    },
+    {
+      id: 'gw_survey',
+      name: 'Brand Surveys',
+      description: 'Quick 5-min feedback surveys',
+      gems: 95,
+      categories: ['Survey'],
+      url: wallHref,
+      bg: 'linear-gradient(135deg,#fffbeb,#fde68a)',
+      color: '#d97706',
+      iconSvg: 'clipboard-check',
+      isLauncher: true,
+    },
+  ];
+}
+
 function renderOffers() {
   const q = ($('offerSearch').value || '').trim().toLowerCase();
   const cat = state.selectedCat;
   const sortBy = $('offerSort').value;
   const grid = $('offersGrid');
-  const empty = $('offersEmptyState');
 
-  let list = state.offers.filter((o) => {
+  const source = state.offers.length > 0 ? state.offers : getPreviewFeaturedFallback();
+
+  let list = source.filter((o) => {
     if (cat !== 'all') {
-      const joined = (o.categories || []).join(' ').toLowerCase() + ' ' + (o.name || '').toLowerCase();
-      if (!joined.includes(cat)) return false;
+      const joined = `${(o.categories || []).join(' ')} ${o.name || ''}`.toLowerCase();
+      if (cat === 'signup' && !joined.includes('sign')) return false;
+      if (cat !== 'signup' && !joined.includes(cat)) return false;
     }
     if (q) {
       const hay = `${o.name} ${o.description} ${(o.categories || []).join(' ')}`.toLowerCase();
@@ -216,58 +273,53 @@ function renderOffers() {
   else if (sortBy === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
   if (!list.length) {
-    grid.innerHTML = '';
-    empty.classList.remove('hidden');
-    if (state.offers.length > 0) {
-      $('offersEmptyTitle').textContent = 'No Matching Offers';
-      $('offersEmptyDesc').textContent = 'Try another search term or switch the category filter.';
-    } else {
-      $('offersEmptyTitle').textContent = 'Open Full GaintWall Offerwall';
-      $('offersEmptyDesc').textContent =
-        'Launch the full GaintWall Offerwall to view all available tasks tailored to your device and earn Gems automatically.';
-    }
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);background:var(--surface);border:1px solid var(--border);border-radius:14px;">No tasks match "${escapeHtml(q || cat)}". Try "All" or open a Wall below.</div>`;
     return;
   }
 
-  empty.classList.add('hidden');
   grid.innerHTML = list
-    .map(
-      (o) => `
-    <article class="offer-card" data-offer-id="${escapeHtml(o.id)}">
-      <div>
-        <div class="offer-head">
-          <img class="offer-logo" src="${escapeHtml(o.icon || 'https://gaintwall.com/favicon.ico')}" alt="${escapeHtml(o.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
-          <div style="min-width:0;flex:1;">
-            <h3 class="offer-title">${escapeHtml(o.name)}</h3>
-            <p class="offer-desc">${escapeHtml(o.description)}</p>
+    .map((o) => {
+      const catLabel = (o.categories && o.categories[0]) || 'Task';
+      const thumbHtml = o.icon
+        ? `<img src="${escapeHtml(o.icon)}" alt="${escapeHtml(o.name)}" loading="lazy" onerror="this.style.display='none'" />`
+        : `<div style="width:100%;height:100%;background:${o.bg || '#eef2ff'};display:flex;align-items:center;justify-content:center;">
+             <i data-lucide="${escapeHtml(o.iconSvg || 'sparkles')}" style="width:34px;height:34px;color:${o.color || '#4f46e5'};"></i>
+           </div>`;
+
+      return `
+      <article class="oc-offer-card" data-offer-id="${escapeHtml(o.id)}" role="button" tabindex="0">
+        <div class="oc-offer-thumb">${thumbHtml}</div>
+        <div class="oc-offer-body">
+          <h3 class="oc-offer-title">${escapeHtml(o.name)}</h3>
+          <p class="oc-offer-sub">${escapeHtml(o.description)}</p>
+          <div class="oc-offer-bottom">
+            <span class="oc-cat-tag">${escapeHtml(catLabel)}</span>
+            <span class="reward-chip mono">+${fmtGems(o.gems)}</span>
           </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
-          ${(o.categories || []).slice(0, 2).map((c) => `<span class="badge badge-indigo">${escapeHtml(c)}</span>`).join('')}
-          ${(o.devices || []).slice(0, 2).map((d) => `<span class="badge badge-slate">${escapeHtml(d)}</span>`).join('')}
-        </div>
-      </div>
-      <div class="offer-footer">
-        <span class="reward-chip mono">+${fmtGems(o.gems)} Gems</span>
-        <button type="button" class="btn btn-primary btn-sm btn-open-offer" data-id="${escapeHtml(o.id)}">Start Task</button>
-      </div>
-    </article>`
-    )
+      </article>`;
+    })
     .join('');
 
-  grid.querySelectorAll('.btn-open-offer').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const found = state.offers.find((x) => x.id === btn.dataset.id);
-      if (found) openOfferModal(found);
+  grid.querySelectorAll('.oc-offer-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const found = source.find((x) => x.id === card.dataset.offerId);
+      if (!found) return;
+      if (found.isLauncher) {
+        openWallView();
+      } else {
+        openOfferModal(found);
+      }
     });
   });
+  refreshIcons();
 }
 
 function openOfferModal(offer) {
-  $('omIcon').src = offer.icon || '';
+  $('omIcon').src = offer.icon || '/assets/logo.png';
   $('omTitle').textContent = offer.name;
   $('omBadge').textContent = `+${fmtGems(offer.gems)} Gems`;
-  $('omDesc').textContent = offer.description || 'Complete all offer steps carefully to receive instant credit.';
+  $('omDesc').textContent = offer.description || 'Complete all offer steps carefully to receive automatic postback credit.';
   $('omStartBtn').href = offer.url || state.iframeUrl || '#';
 
   const evWrap = $('omEventsWrap');
@@ -288,11 +340,21 @@ function openOfferModal(offer) {
   $('offerModal').classList.remove('hidden');
 }
 
+function openWallView() {
+  $('earnCatalogView').classList.add('hidden');
+  $('offerwallFramePanel').classList.remove('hidden');
+}
+
+function closeWallView() {
+  $('offerwallFramePanel').classList.add('hidden');
+  $('earnCatalogView').classList.remove('hidden');
+}
+
 function renderHistoryAndWithdrawals() {
   const wdList = state.history.filter((h) => h.type === 'withdraw');
   const wdBody = $('withdrawHistoryBody');
   if (!wdList.length) {
-    wdBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No withdrawals yet</td></tr>';
+    wdBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No withdrawals yet</td></tr>';
   } else {
     wdBody.innerHTML = wdList
       .map((w) => {
@@ -302,11 +364,13 @@ function renderHistoryAndWithdrawals() {
             : w.status === 'rejected'
             ? 'badge-rose'
             : 'badge-amber';
+        const due = w.eligibleAt ? fmtDate(w.eligibleAt) : fmtDate(Number(w.createdAt || 0) + 30 * 86400000);
         return `<tr>
           <td><strong>${escapeHtml((w.offerName || '').split('(')[0].replace('Withdrawal', '').trim() || 'Payout')}</strong></td>
           <td class="mono" style="font-size:0.78rem;">${escapeHtml((w.offerName || '').match(/\(([^)]+)\)/)?.[1] || '—')}</td>
           <td class="mono">${fmtGems(Math.abs(w.gems || 0))}</td>
           <td class="mono">${w.currency === 'USDT' ? `$${Number(w.payoutAmount || 0).toFixed(2)}` : `৳${Number(w.payoutAmount || 0).toFixed(2)}`}</td>
+          <td class="mono" style="font-size:0.76rem;color:var(--text-muted);">${due}</td>
           <td><span class="badge ${badgeCls}">${escapeHtml(w.status)}</span></td>
         </tr>`;
       })
@@ -365,7 +429,6 @@ async function fetchOffers() {
   state.iframeUrl = wallUrl;
 
   if (wallUrl) {
-    $('btnOpenDirectWall').href = wallUrl;
     $('btnExternalWallLink').href = wallUrl;
     $('gaintwallIframe').src = wallUrl;
   }
@@ -418,8 +481,6 @@ async function ensureUserProfile(user) {
       });
     }
   } catch (e) {
-    console.warn('[ensureUserProfile write warn]:', e && e.message);
-    // Fallback: update only mutable profile fields so rules never block login UI
     try {
       await update(uRef, { name: displayName, email, photoURL, lastLoginAt: now });
     } catch {}
@@ -430,110 +491,91 @@ function attachListeners(user) {
   clearSubscriptions();
 
   const fallbackName = user.displayName || user.email?.split('@')[0] || 'Player';
-  if ($('dashGreeting')) $('dashGreeting').textContent = `Welcome back, ${fallbackName}!`;
   $('profName').textContent = fallbackName;
   $('profEmail').textContent = user.email || '';
   $('profUid').value = user.uid;
   if (user.photoURL) $('profAvatar').src = user.photoURL;
 
-  const uSub = onValue(ref(db, `users/${user.uid}`), (snap) => {
-    state.profile = snap.val() || { gems: 0 };
-    const resolvedName = state.profile.name || fallbackName;
-    if ($('dashGreeting')) $('dashGreeting').textContent = `Welcome back, ${resolvedName}!`;
-    $('profName').textContent = resolvedName;
-    $('profEmail').textContent = state.profile.email || user.email || '';
-    $('profUid').value = user.uid;
-    if (user.photoURL || state.profile.photoURL) {
-      $('profAvatar').src = user.photoURL || state.profile.photoURL;
-    }
-    renderBalanceAndRates();
-  }, (err) => {
-    console.warn('[RTDB user listener warn]:', err && err.message);
-  });
-  state.unsubs.push(uSub);
+  state.unsubs.push(
+    onValue(ref(db, `users/${user.uid}`), (snap) => {
+      state.profile = snap.val() || { gems: 0 };
+      const resolvedName = state.profile.name || fallbackName;
+      $('profName').textContent = resolvedName;
+      $('profEmail').textContent = state.profile.email || user.email || '';
+      $('profUid').value = user.uid;
+      if (user.photoURL || state.profile.photoURL) {
+        $('profAvatar').src = user.photoURL || state.profile.photoURL;
+      }
+      renderBalanceAndRates();
+    })
+  );
 
   const histQ = query(ref(db, `users/${user.uid}/history`), orderByChild('createdAt'), limitToLast(80));
-  const hSub = onValue(histQ, (snap) => {
-    const raw = snap.val() || {};
-    state.history = Object.values(raw).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-    renderHistoryAndWithdrawals();
-  });
-  state.unsubs.push(hSub);
+  state.unsubs.push(
+    onValue(histQ, (snap) => {
+      const raw = snap.val() || {};
+      state.history = Object.values(raw).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      renderHistoryAndWithdrawals();
+    })
+  );
 
-  const setSub = onValue(ref(db, 'settings'), (snap) => {
-    const s = snap.val() || {};
-    if (s.payout) state.payoutCfg = { ...state.payoutCfg, ...s.payout };
-    if (s.platform) {
-      state.platformCfg = { ...state.platformCfg, ...s.platform };
-      const notice = (state.platformCfg.notice || '').trim();
-      $('siteNoticeBar').classList.toggle('hidden', !notice);
-      $('siteNoticeText').textContent = notice;
-    }
-    renderBalanceAndRates();
-    updateWithdrawMethodUI();
-  });
-  state.unsubs.push(setSub);
-
-  const admSub = onValue(ref(db, `admins/${user.uid}`), (snap) => {
-    $('sidebarAdminLink').classList.toggle('hidden', snap.val() !== true);
-  });
-  state.unsubs.push(admSub);
+  state.unsubs.push(
+    onValue(ref(db, 'settings'), (snap) => {
+      const s = snap.val() || {};
+      if (s.payout) state.payoutCfg = { ...state.payoutCfg, ...s.payout };
+      if (s.platform) {
+        state.platformCfg = { ...state.platformCfg, ...s.platform };
+        const notice = (state.platformCfg.notice || '').trim();
+        $('siteNoticeBar').classList.toggle('hidden', !notice);
+        $('siteNoticeText').textContent = notice;
+      }
+      renderBalanceAndRates();
+      updateWithdrawMethodUI();
+    })
+  );
 }
 
-// Event Listeners
+// Navigation & Auth Event Listeners
 document.querySelectorAll('[data-screen]').forEach((el) => {
   el.addEventListener('click', () => switchScreen(el.dataset.screen));
 });
 
 $('btnQuickCashout').addEventListener('click', () => switchScreen('wallet'));
-if ($('btnHeroWallet')) $('btnHeroWallet').addEventListener('click', () => switchScreen('wallet'));
-
-function openAuthModal(signup = false) {
-  setAuthMode(signup);
-  const m = $('authModal');
-  if (m) m.classList.remove('hidden');
-}
-
-function closeAuthModal() {
-  const m = $('authModal');
-  if (m) m.classList.add('hidden');
-}
 
 function setAuthMode(signup) {
   state.isSignup = Boolean(signup);
-  $('tabAuthLogin').classList.toggle('active', !state.isSignup);
   $('tabAuthSignup').classList.toggle('active', state.isSignup);
+  $('tabAuthLogin').classList.toggle('active', !state.isSignup);
   $('authNameWrap').classList.toggle('hidden', !state.isSignup);
-  $('btnAuthSubmit').textContent = state.isSignup ? 'Create Free Account' : 'Sign In & Start Earning';
+  $('btnAuthSubmit').textContent = state.isSignup ? 'Start Earning Now' : 'Sign In';
 }
 
 $('tabAuthLogin').addEventListener('click', () => setAuthMode(false));
 $('tabAuthSignup').addEventListener('click', () => setAuthMode(true));
 
-if ($('btnNavSignIn')) $('btnNavSignIn').addEventListener('click', () => openAuthModal(false));
-if ($('btnNavStart')) $('btnNavStart').addEventListener('click', () => openAuthModal(true));
-if ($('btnHeroStart')) $('btnHeroStart').addEventListener('click', () => openAuthModal(true));
-document.querySelectorAll('.btn-open-auth-signup').forEach((b) => {
-  b.addEventListener('click', () => openAuthModal(true));
-});
-if ($('btnCloseAuthModal')) $('btnCloseAuthModal').addEventListener('click', closeAuthModal);
-if ($('authModal')) {
-  $('authModal').addEventListener('click', (e) => {
-    if (e.target === $('authModal')) closeAuthModal();
+if ($('btnNavSignIn')) {
+  $('btnNavSignIn').addEventListener('click', () => {
+    setAuthMode(false);
+    $('hero-auth-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('authEmail').focus();
   });
 }
 
-async function handleGoogleAuth() {
+if ($('btnNavStart')) {
+  $('btnNavStart').addEventListener('click', () => {
+    setAuthMode(true);
+    $('hero-auth-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('authName').focus();
+  });
+}
+
+$('btnGoogleSignIn').addEventListener('click', async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
-    closeAuthModal();
   } catch (err) {
     showToast(err.message || 'Google Sign-In failed', 'error');
   }
-}
-
-$('btnGoogleSignIn').addEventListener('click', handleGoogleAuth);
-if ($('btnHeroGoogle')) $('btnHeroGoogle').addEventListener('click', handleGoogleAuth);
+});
 
 $('authForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -561,25 +603,15 @@ $('authForm').addEventListener('submit', async (e) => {
   b.addEventListener('click', () => signOut(auth));
 });
 
-$('btnViewApiOffers').addEventListener('click', () => {
-  $('btnViewApiOffers').classList.add('active');
-  $('btnViewOfferwallFrame').classList.remove('active');
-  $('apiOffersPanel').classList.remove('hidden');
-  $('offerwallFramePanel').classList.add('hidden');
-});
-
-function showIframeMode() {
-  $('btnViewOfferwallFrame').classList.add('active');
-  $('btnViewApiOffers').classList.remove('active');
-  $('offerwallFramePanel').classList.remove('hidden');
-  $('apiOffersPanel').classList.add('hidden');
-}
-$('btnViewOfferwallFrame').addEventListener('click', showIframeMode);
-$('btnSwitchToFrame').addEventListener('click', showIframeMode);
 $('btnRefreshOffers').addEventListener('click', () => {
   fetchOffers();
-  showToast('Refreshing offers...');
+  showToast('Syncing tasks...');
 });
+
+[$('cardGaintWallMain'), $('cardGaintWallGames'), $('cardGaintWallSurveys')].forEach((c) => {
+  if (c) c.addEventListener('click', openWallView);
+});
+if ($('btnBackToEarnGrid')) $('btnBackToEarnGrid').addEventListener('click', closeWallView);
 
 $('offerSearch').addEventListener('input', renderOffers);
 $('offerSort').addEventListener('change', renderOffers);
@@ -622,6 +654,13 @@ $('wdGems').addEventListener('input', updateWithdrawPreview);
 $('withdrawForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!state.user) return;
+  const minReq = Math.max(1500, Number(state.wdMethod === 'binance' ? (state.payoutCfg.minBinanceGems || 1500) : (state.payoutCfg.minWithdrawGems || 1500)));
+  const gemsAmt = Number($('wdGems').value || 0);
+  if (gemsAmt < minReq) {
+    showToast(`Minimum payout is ${minReq.toLocaleString()} Gems (NET 30)`, 'error');
+    return;
+  }
+
   const btn = $('btnSubmitWithdraw');
   btn.disabled = true;
   try {
@@ -635,7 +674,7 @@ $('withdrawForm').addEventListener('submit', async (e) => {
       body: JSON.stringify({
         method: state.wdMethod,
         account: $('wdAccount').value.trim(),
-        gems: Number($('wdGems').value || 0),
+        gems: gemsAmt,
         network: $('wdNetwork').value,
       }),
     });
@@ -644,7 +683,7 @@ $('withdrawForm').addEventListener('submit', async (e) => {
       showToast(data.error || 'Withdrawal failed', 'error');
       return;
     }
-    showToast('Withdrawal submitted! Gems deducted securely.', 'success');
+    showToast('NET 30 Cashout submitted! Check Cashout History.', 'success');
     $('wdGems').value = '';
     updateWithdrawPreview();
   } catch {
@@ -683,11 +722,9 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   $('authView').classList.add('hidden');
-  closeAuthModal();
   $('appShell').classList.remove('hidden');
   refreshIcons();
 
-  // Attach listeners & load offers immediately so UI never blocks on RTDB sync
   attachListeners(user);
   fetchOffers();
   ensureUserProfile(user).catch((err) => {

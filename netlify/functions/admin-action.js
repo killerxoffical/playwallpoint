@@ -2,6 +2,21 @@
 
 const { sanitizeKey, roundGems, rtdbRequest, rtdbTransaction, verifyFirebaseIdToken } = require('./_firebase');
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Content-Type': 'application/json',
+};
+
+function jsonResp(statusCode, payload) {
+  return {
+    statusCode,
+    headers: CORS_HEADERS,
+    body: JSON.stringify(payload),
+  };
+}
+
 async function requireAdmin(event) {
   const authHeader = event.headers && (event.headers.authorization || event.headers.Authorization);
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -30,8 +45,11 @@ async function requireAdmin(event) {
 }
 
 exports.handler = async (event) => {
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers: CORS_HEADERS, body: '' };
+  }
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ ok: false, error: 'Method Not Allowed' }) };
+    return jsonResp(405, { ok: false, error: 'Method Not Allowed' });
   }
 
   try {
@@ -43,7 +61,7 @@ exports.handler = async (event) => {
     if (action === 'approve_withdraw' || action === 'reject_withdraw') {
       const wid = sanitizeKey(body.withdrawId);
       const note = String(body.note || '').trim().slice(0, 200);
-      if (!wid) return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'Missing withdrawId' }) };
+      if (!wid) return jsonResp(400, { ok: false, error: 'Missing withdrawId' });
 
       let wdData = null;
       await rtdbTransaction(`withdrawals/${wid}`, (wd) => {
@@ -52,7 +70,7 @@ exports.handler = async (event) => {
         const next = {
           ...wd,
           status: action === 'approve_withdraw' ? 'paid' : 'rejected',
-          adminNote: note || (action === 'approve_withdraw' ? 'Paid by Admin' : 'Rejected & refunded'),
+          adminNote: note || (action === 'approve_withdraw' ? 'Paid by Admin (NET 30)' : 'Rejected & refunded'),
           processedBy: admin.email || admin.uid,
           processedAt: now,
           updatedAt: now,
@@ -98,7 +116,7 @@ exports.handler = async (event) => {
         });
       }
 
-      return { statusCode: 200, body: JSON.stringify({ ok: true, withdrawal: wdData }) };
+      return jsonResp(200, { ok: true, withdrawal: wdData });
     }
 
     if (action === 'adjust_user_gems') {
@@ -106,7 +124,7 @@ exports.handler = async (event) => {
       const delta = roundGems(body.delta);
       const reason = String(body.reason || 'Admin balance adjustment').trim().slice(0, 120);
       if (!targetUid || !delta) {
-        return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'targetUid and non-zero delta required' }) };
+        return jsonResp(400, { ok: false, error: 'targetUid and non-zero delta required' });
       }
 
       let nextBalance = 0;
@@ -132,15 +150,15 @@ exports.handler = async (event) => {
         },
       });
 
-      return { statusCode: 200, body: JSON.stringify({ ok: true, gems: nextBalance }) };
+      return jsonResp(200, { ok: true, gems: nextBalance });
     }
 
     if (action === 'toggle_ban') {
       const targetUid = sanitizeKey(body.targetUid);
       const banned = Boolean(body.banned);
-      if (!targetUid) return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'Missing targetUid' }) };
+      if (!targetUid) return jsonResp(400, { ok: false, error: 'Missing targetUid' });
       await rtdbRequest(`users/${targetUid}`, { method: 'PATCH', body: { banned, updatedAt: now } });
-      return { statusCode: 200, body: JSON.stringify({ ok: true, banned }) };
+      return jsonResp(200, { ok: true, banned });
     }
 
     if (action === 'save_settings') {
@@ -152,21 +170,15 @@ exports.handler = async (event) => {
       if (platform) {
         await rtdbRequest('settings/platform', { method: 'PATCH', body: { ...platform, updatedAt: now } });
       }
-      return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+      return jsonResp(200, { ok: true });
     }
 
-    return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'Unknown action' }) };
+    return jsonResp(400, { ok: false, error: 'Unknown action' });
   } catch (err) {
-    if (err.status) {
-      return { statusCode: err.status, body: JSON.stringify({ ok: false, error: err.message }) };
-    }
-    if (err.message === 'WITHDRAW_NOT_FOUND') {
-      return { statusCode: 404, body: JSON.stringify({ ok: false, error: 'Withdrawal record not found' }) };
-    }
-    if (err.message === 'ALREADY_PROCESSED') {
-      return { statusCode: 409, body: JSON.stringify({ ok: false, error: 'Withdrawal already processed' }) };
-    }
+    if (err.status) return jsonResp(err.status, { ok: false, error: err.message });
+    if (err.message === 'WITHDRAW_NOT_FOUND') return jsonResp(404, { ok: false, error: 'Withdrawal record not found' });
+    if (err.message === 'ALREADY_PROCESSED') return jsonResp(409, { ok: false, error: 'Withdrawal already processed' });
     console.error('[Admin Action Error]:', err);
-    return { statusCode: 500, body: JSON.stringify({ ok: false, error: 'Admin action failed' }) };
+    return jsonResp(500, { ok: false, error: 'Admin action failed' });
   }
 };
