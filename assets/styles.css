@@ -653,28 +653,39 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
   width: 100%;
-  padding: 11px 12px;
-  border-radius: 11px;
+  padding: 10px 13px;
+  border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 0.88rem;
+  font-weight: 600;
   text-align: left;
   transition: all 150ms ease;
 }
 
-.nav-item:hover { background: var(--surface-muted); color: var(--text); }
+.nav-item:hover { background: #f8fafc; color: var(--text); }
 .nav-item.active {
-  background: var(--green-soft);
-  color: var(--green-dark);
-  border-color: #a7f3d0;
+  background: #f1f5f9;
+  color: var(--text);
+  font-weight: 700;
+  border-color: var(--border);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #059669;
 }
 
 .sidebar-footer {
@@ -739,61 +750,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   white-space: nowrap;
 }
 
+/* ============================================================
+   SLEEK UNIFIED HEADER WALLET BAR & SUPPORT BUTTON
+   ============================================================ */
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
-}
-
-/* Premium Header Gems Balance Widget */
-.wallet-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px 5px 8px;
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(11, 18, 33, 0.05);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.wallet-pill:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(11, 18, 33, 0.08);
-}
-
-.wallet-gem-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #00c875 100%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 3px 8px rgba(79, 70, 229, 0.28);
-}
-
-.wallet-val-col {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.wallet-val-num {
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: var(--text);
-}
-
-.wallet-val-lbl {
-  font-size: 0.62rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
 }
 
 .btn-support-tg {
@@ -801,21 +765,122 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 7px 13px;
-  border-radius: 10px;
-  border: 1px solid #bae6fd;
-  background: #f0f9ff;
-  color: #0369a1;
-  font-size: 0.82rem;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text-secondary);
+  font-size: 0.83rem;
   font-weight: 700;
   text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  box-shadow: var(--shadow-xs);
+  transition: all 150ms ease;
+}
+
+.btn-support-tg svg {
+  color: #229ed9;
+  flex-shrink: 0;
 }
 
 .btn-support-tg:hover {
-  background: #e0f2fe;
-  border-color: #7dd3fc;
+  background: #f8fafc;
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* Single Unified Wallet Pill: [Gem Icon + 0.00 Gems | Cashout] */
+.wallet-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 3px 4px 3px 12px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xs);
+}
+
+.wallet-balance-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wallet-gem-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.wallet-val-num {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.wallet-val-unit {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.wallet-cashout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: none;
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.wallet-cashout-btn:hover {
+  background: #047857;
+}
+
+.wallet-cashout-btn:active {
+  transform: scale(0.97);
+}
+
+.topbar-avatar-btn {
+  width: 40px;
+  height: 40px;
+  padding: 2px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 150ms ease;
+}
+
+@media (min-width: 640px) {
+  .topbar-avatar-btn { display: inline-flex; }
+}
+
+.topbar-avatar-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.topbar-avatar-btn img {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .content-container {
@@ -975,20 +1040,76 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .wall-card {
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px;
+  border-radius: 16px;
+  padding: 18px 20px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-xs);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .wall-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
-  border-color: var(--green);
+  border-color: #cbd5e1;
+}
+
+.wall-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wall-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-muted);
+}
+
+.wall-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #059669;
+  background: #ecfdf5;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.live-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.earn-header-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 18px 22px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
 }
 
 .wall-icon {

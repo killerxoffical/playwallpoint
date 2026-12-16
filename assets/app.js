@@ -114,6 +114,7 @@ function fmtDate(ms) {
 
 function switchScreen(name) {
   state.screen = name;
+  try { localStorage.setItem('pwp_last_screen', name); } catch {}
   const titles = {
     earn: 'Earn',
     wallet: 'Cashout',
@@ -141,6 +142,7 @@ function renderBalanceAndRates() {
   const usdtRate = Number(state.payoutCfg.gemsPerUsdt || 120);
 
   if ($('topGems')) $('topGems').textContent = fmtGems(gems);
+  try { localStorage.setItem('pwp_cached_gems', fmtGems(gems)); } catch {}
   if ($('profTotalEarned')) $('profTotalEarned').textContent = `${fmtGems(earned)} Gems`;
   if ($('profCompletedCount')) $('profCompletedCount').textContent = String(completed);
 
@@ -464,7 +466,10 @@ function attachListeners(user) {
   $('profName').textContent = fallbackName;
   $('profEmail').textContent = user.email || '';
   $('profUid').value = user.uid;
-  if (user.photoURL) $('profAvatar').src = user.photoURL;
+  if (user.photoURL) {
+    $('profAvatar').src = user.photoURL;
+    if ($('topAvatarImg')) $('topAvatarImg').src = user.photoURL;
+  }
 
   state.unsubs.push(
     onValue(ref(db, `users/${user.uid}`), (snap) => {
@@ -474,7 +479,9 @@ function attachListeners(user) {
       $('profEmail').textContent = state.profile.email || user.email || '';
       $('profUid').value = user.uid;
       if (user.photoURL || state.profile.photoURL) {
-        $('profAvatar').src = user.photoURL || state.profile.photoURL;
+        const av = user.photoURL || state.profile.photoURL;
+        $('profAvatar').src = av;
+        if ($('topAvatarImg')) $('topAvatarImg').src = av;
       }
       renderBalanceAndRates();
     })
@@ -512,6 +519,7 @@ document.querySelectorAll('[data-screen]').forEach((el) => {
 });
 
 $('btnQuickCashout').addEventListener('click', () => switchScreen('wallet'));
+if ($('btnTopAvatar')) $('btnTopAvatar').addEventListener('click', () => switchScreen('profile'));
 
 function setAuthMode(signup) {
   state.isSignup = Boolean(signup);
@@ -579,7 +587,15 @@ $('authForm').addEventListener('submit', async (e) => {
 });
 
 [$('btnSidebarSignOut'), $('btnProfSignOut')].forEach((b) => {
-  b.addEventListener('click', () => signOut(auth));
+  b.addEventListener('click', () => {
+    try {
+      localStorage.removeItem('pwp_logged_in');
+      localStorage.removeItem('pwp_cached_gems');
+      localStorage.removeItem('pwp_last_screen');
+    } catch {}
+    document.documentElement.removeAttribute('data-auth-boot');
+    signOut(auth);
+  });
 });
 
 [$('btnRefreshOffers'), $('btnRefreshWall')].forEach((b) => {
@@ -711,18 +727,41 @@ $('btnCopyUid').addEventListener('click', async () => {
   }
 });
 
+// Instant cached Gems & active tab restore before Firebase Auth resolves
+try {
+  if (localStorage.getItem('pwp_logged_in') === '1') {
+    const cg = localStorage.getItem('pwp_cached_gems');
+    if (cg && $('topGems')) $('topGems').textContent = cg;
+    const lastScr = localStorage.getItem('pwp_last_screen');
+    if (lastScr && ['earn', 'wallet', 'activity', 'profile'].includes(lastScr)) {
+      switchScreen(lastScr);
+    }
+  }
+} catch {}
+
 onAuthStateChanged(auth, async (user) => {
   state.user = user;
   if (!user) {
     clearSubscriptions();
+    try {
+      localStorage.removeItem('pwp_logged_in');
+      localStorage.removeItem('pwp_cached_gems');
+    } catch {}
+    document.documentElement.removeAttribute('data-auth-boot');
     $('authView').classList.remove('hidden');
     $('appShell').classList.add('hidden');
     refreshIcons();
     return;
   }
 
+  try { localStorage.setItem('pwp_logged_in', '1'); } catch {}
+  document.documentElement.setAttribute('data-auth-boot', 'in');
   $('authView').classList.add('hidden');
   $('appShell').classList.remove('hidden');
+  const savedScr = (() => { try { return localStorage.getItem('pwp_last_screen'); } catch { return null; } })();
+  if (savedScr && ['earn', 'wallet', 'activity', 'profile'].includes(savedScr)) {
+    switchScreen(savedScr);
+  }
   refreshIcons();
 
   attachListeners(user);
