@@ -201,7 +201,6 @@ function switchScreen(name) {
     btn.classList.toggle('active', btn.dataset.screen === name);
   });
   refreshIcons();
-  resolveMissingHistoryIcons(filtered);
 }
 
 function renderBalanceAndRates() {
@@ -354,7 +353,6 @@ function renderOffers() {
     });
   });
   refreshIcons();
-  resolveMissingHistoryIcons(filtered);
 }
 
 function openOfferModal(offer) {
@@ -608,7 +606,7 @@ function renderHistoryAndWithdrawals() {
       const stLabel = stRaw.charAt(0).toUpperCase() + stRaw.slice(1);
       const info = describeActivityEntry(h);
       const iconHtml = info.iconUrl
-        ? `<img src="${escapeHtml(info.iconUrl)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<i data-lucide=\\'gamepad-2\\' style=\\'width:17px;height:17px;\\'></i>'" />`
+        ? `<img src="${escapeHtml(info.iconUrl)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
         : `<i data-lucide="${escapeHtml(info.iconName)}" style="width:17px;height:17px;"></i>`;
       return `<tr>
         <td>
