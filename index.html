@@ -918,65 +918,63 @@
           </div>
         </section>
 
-        <!-- SCREEN 2B: TOP 10 GEMS LEADERBOARD (PP QUEST STYLE) -->
+        <!-- SCREEN 2B: TOP 10 GEMS LEADERBOARD (EXACT PP QUEST 3D PODIUM MOBILE-CENTERED STYLE) -->
         <section id="scr-leaderboard" class="hidden">
-          <div class="lb-hero-banner">
-            <div class="lb-hero-left">
-              <span class="lb-live-pill">
-                <span class="lb-live-dot"></span>
-                <span>LIVE GEMS RANKING</span>
-              </span>
-              <h2 class="display-font" style="margin:6px 0 6px;font-size:clamp(1.45rem,2.8vw,2rem);font-weight:900;letter-spacing:-0.02em;">Top 10 Gems Earners</h2>
-              <p style="margin:0;max-width:560px;font-size:0.88rem;color:rgba(255,255,255,0.88);line-height:1.5;">
-                Ranked by total <strong>Gems</strong> earned on PlayWallPoint. Complete game milestones &amp; offers to climb the podium!
-              </p>
-            </div>
-            <div class="lb-hero-actions">
-              <button id="btnRefreshLeaderboard" type="button" class="lb-refresh-btn">
-                <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
-                <span>Refresh</span>
-              </button>
-              <div id="lbTotalPlayersPill" class="lb-players-meta">— Active Players</div>
-            </div>
-          </div>
+          <div class="lb-mobile-stage">
+            <!-- PP QUEST-Style Compact Dark Emerald/Slate Hero Card -->
+            <div class="lb-pq-hero">
+              <div class="lb-pq-glow-1"></div>
+              <div class="lb-pq-glow-2"></div>
 
-          <!-- Top 3 Champions Podium -->
-          <div id="lbPodiumWrap" class="lb-podium-grid">
-            <div class="lb-skeleton-card">Loading Top 10 Gems Leaderboard...</div>
-          </div>
-
-          <!-- Ranks #4 to #10 Table/List -->
-          <div class="card" style="margin-bottom:18px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span style="width:32px;height:32px;border-radius:10px;background:#ecfdf5;color:#059669;display:inline-flex;align-items:center;justify-content:center;">
-                  <i data-lucide="award" style="width:17px;height:17px;"></i>
-                </span>
-                <div>
-                  <h3 style="margin:0;font-size:1.02rem;font-weight:800;">Top 10 Rankings</h3>
-                  <div style="font-size:0.75rem;color:var(--text-muted);">Sorted by lifetime Gems earned</div>
+              <div class="lb-pq-hero-top">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <span class="lb-pq-trophy-ic">🏆</span>
+                  <div style="min-width:0;">
+                    <h2 class="display-font" style="margin:0;font-size:1.06rem;font-weight:900;color:#ffffff;line-height:1.2;">Top 10 Leaderboard</h2>
+                    <div id="lbTotalPlayersPill" style="font-size:0.72rem;color:#a7f3d0;font-weight:600;margin-top:2px;">Live Gems Ranking • — Players</div>
+                  </div>
+                </div>
+                <div class="lb-pq-my-pill">
+                  <span id="lbHeroMyGems" class="mono">0</span> <span style="color:#a7f3d0;font-weight:700;">Gems</span>
                 </div>
               </div>
-              <span id="lbUpdatedBadge" class="badge badge-emerald">Live Sync</span>
-            </div>
-            <div id="lbListWrap" class="lb-list-stack">
-              <div style="text-align:center;color:var(--text-muted);padding:24px;">Loading leaderboard...</div>
-            </div>
-          </div>
 
-          <!-- Your Live Rank Banner -->
-          <div id="lbMyRankCard" class="lb-my-rank-card hidden">
-            <div style="display:flex;align-items:center;gap:14px;min-width:0;">
-              <div id="lbMyRankNum" class="lb-my-rank-badge mono">#—</div>
-              <div style="min-width:0;">
-                <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Your Current Rank</div>
-                <div id="lbMyRankName" style="font-size:1rem;font-weight:800;color:var(--text);">—</div>
-                <div id="lbMyRankHint" style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Keep earning Gems to climb higher!</div>
+              <div class="lb-pq-hero-foot">
+                <div class="lb-pq-crown-chip">
+                  <span>👑</span>
+                  <span>Top Gems Earners</span>
+                </div>
+                <button id="btnRefreshLeaderboard" type="button" class="lb-pq-refresh-btn">
+                  <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
+                  <span>Refresh</span>
+                </button>
               </div>
             </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Total Earned</div>
-              <div id="lbMyRankGems" class="mono" style="font-size:1.18rem;font-weight:900;color:#059669;">0 Gems</div>
+
+            <!-- PP QUEST Exact 3D Sunburst Stepped Podium (Top 3: #2 Left | #1 Center | #3 Right) -->
+            <div id="lbPodiumWrap" class="lb-pq-podium-box">
+              <div class="lb-pq-sunburst"></div>
+              <div id="lbPodiumCols" class="lb-pq-podium-cols">
+                <div class="lb-skeleton-card">Loading Top 10 Gems Leaderboard...</div>
+              </div>
+            </div>
+
+            <!-- Ranks #4 to #10 Clean Card Stack (No duplicate #1–#3!) -->
+            <div id="lbListWrap" class="lb-pq-rows"></div>
+
+            <!-- Current User Rank Card (Shown cleanly at bottom if ranked outside Top 10) -->
+            <div id="lbMyRankCard" class="lb-my-rank-card hidden">
+              <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                <div id="lbMyRankNum" class="lb-my-rank-badge mono">#—</div>
+                <div style="min-width:0;">
+                  <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Your Rank</div>
+                  <div id="lbMyRankName" style="font-size:0.9rem;font-weight:800;color:var(--text);">—</div>
+                  <div id="lbMyRankHint" style="font-size:0.74rem;color:var(--text-secondary);margin-top:1px;">Keep earning Gems!</div>
+                </div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <div id="lbMyRankGems" class="mono" style="font-size:0.98rem;font-weight:900;color:#059669;">0 Gems</div>
+              </div>
             </div>
           </div>
         </section>

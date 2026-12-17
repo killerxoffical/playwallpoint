@@ -852,84 +852,82 @@ function renderAvatarInner(player) {
 }
 
 function renderLeaderboardUI(data) {
-  const podium = $('lbPodiumWrap');
+  const podiumCols = $('lbPodiumCols');
   const listWrap = $('lbListWrap');
   const myCard = $('lbMyRankCard');
-  if (!podium || !listWrap) return;
+  if (!podiumCols || !listWrap) return;
 
   const top10 = Array.isArray(data?.top10) ? data.top10 : [];
   const totalPlayers = Number(data?.totalPlayers || top10.length);
 
   if ($('lbTotalPlayersPill')) {
-    $('lbTotalPlayersPill').textContent = `${totalPlayers.toLocaleString()} Active Players`;
+    $('lbTotalPlayersPill').textContent = `Live Gems Ranking • ${totalPlayers.toLocaleString()} Players`;
   }
-  if ($('lbUpdatedBadge') && data?.updatedAt) {
-    try {
-      const t = new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      $('lbUpdatedBadge').textContent = `Updated ${t}`;
-    } catch {}
+  if ($('lbHeroMyGems')) {
+    const myGems = data?.myRank ? data.myRank.earnedGems : Number(state.profile?.totalEarned || state.profile?.gems || 0);
+    $('lbHeroMyGems').textContent = fmtGems(myGems);
   }
 
   if (!top10.length) {
-    podium.innerHTML = '<div class="lb-skeleton-card">No players ranked yet — start earning Gems to take #1!</div>';
-    listWrap.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">No leaderboard entries yet.</div>';
+    podiumCols.innerHTML = '<div class="lb-skeleton-card">No players ranked yet — start earning Gems to take #1!</div>';
+    listWrap.innerHTML = '';
   } else {
-    const p1 = top10[0];
-    const p2 = top10[1];
-    const p3 = top10[2];
-    const podiumOrder = [p2, p1, p3].filter(Boolean);
-    const medalLabels = { 1: '👑 #1 CHAMPION', 2: '🥈 #2 RUNNER-UP', 3: '🥉 #3 PODIUM' };
+    const p1 = top10[0] || { rank: 1, name: 'Top Earner', earnedGems: 0, completedOffers: 0 };
+    const p2 = top10[1] || { rank: 2, name: 'Rank 2', earnedGems: 0, completedOffers: 0 };
+    const p3 = top10[2] || { rank: 3, name: 'Rank 3', earnedGems: 0, completedOffers: 0 };
 
-    podium.innerHTML = podiumOrder
-      .map((p) => {
-        const youTag = p.isMe ? ' <span class="badge badge-emerald" style="margin-left:4px;">YOU</span>' : '';
-        return `
-        <div class="lb-podium-card rank-${p.rank}">
-          <div class="lb-podium-medal">${medalLabels[p.rank] || `#${p.rank}`}</div>
-          <div class="lb-avatar-ring">${renderAvatarInner(p)}</div>
-          <div class="lb-podium-name">${escapeHtml(p.name)}${youTag}</div>
-          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${Number(p.completedOffers || 0)} offers completed</div>
-          <div class="lb-podium-gems mono">💎 ${fmtGems(p.earnedGems)} Gems</div>
-        </div>`;
-      })
-      .join('');
+    const buildPodiumCol = (p, cls) => `
+      <div class="lb-pq-col ${cls}">
+        <div class="lb-pq-av-wrap">
+          ${p.rank === 1 ? '<span class="lb-pq-crown">👑</span>' : `<span class="lb-pq-dot ${cls}"></span>`}
+          <div class="lb-pq-av ${cls}">${renderAvatarInner(p)}</div>
+        </div>
+        <p class="lb-pq-name">${escapeHtml(p.name)}${p.isMe ? ' • You' : ''}</p>
+        <div class="lb-pq-gems-sub mono">${fmtGems(p.earnedGems)} <span>Gems</span></div>
+        <div class="lb-pq-pedestal">
+          <div class="lb-pq-lid ${cls}"></div>
+          <div class="lb-pq-pillar ${cls}">
+            <span class="lb-pq-stars">★★★</span>
+            <span class="lb-pq-big-num">${p.rank}</span>
+            ${p.rank === 1 ? '<span class="lb-pq-champ-tag">🏆 #1 TOP</span>' : ''}
+          </div>
+        </div>
+      </div>`;
 
-    listWrap.innerHTML = top10
-      .map((p) => {
-        const rankIcon = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : `#${p.rank}`;
-        return `
-        <div class="lb-row ${p.isMe ? 'is-me' : ''}">
-          <div class="lb-row-left">
-            <span class="lb-rank-num mono">${rankIcon}</span>
-            <span class="lb-row-avatar">${renderAvatarInner(p)}</span>
+    podiumCols.innerHTML = buildPodiumCol(p2, 'r2') + buildPodiumCol(p1, 'r1') + buildPodiumCol(p3, 'r3');
+
+    // Ranks #4 to #10 ONLY (Exact PP QUEST layout — no duplicate #1-#3 rows!)
+    const rest = top10.slice(3, 10);
+    listWrap.innerHTML = rest
+      .map(
+        (p) => `
+        <div class="lb-pq-row ${p.isMe ? 'is-me' : ''}">
+          <div class="lb-pq-row-left">
+            <span class="lb-pq-rank-badge mono">#${p.rank}</span>
+            <span class="lb-pq-row-av">${renderAvatarInner(p)}</span>
             <div style="min-width:0;">
-              <div style="font-weight:800;font-size:0.9rem;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div style="font-weight:800;font-size:0.86rem;color:var(--text);display:flex;align-items:center;gap:6px;">
                 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</span>
-                ${p.isMe ? '<span class="badge badge-emerald">YOU</span>' : ''}
+                ${p.isMe ? '<span class="badge badge-emerald" style="font-size:0.64rem;padding:2px 6px;">YOU</span>' : ''}
               </div>
-              <div style="font-size:0.75rem;color:var(--text-muted);">${Number(p.completedOffers || 0)} offers completed</div>
+              <div style="font-size:0.71rem;color:var(--text-muted);">${Number(p.completedOffers || 0)} offers completed</div>
             </div>
           </div>
-          <div class="lb-row-gems mono">💎 ${fmtGems(p.earnedGems)} Gems</div>
-        </div>`;
-      })
+          <div class="lb-pq-row-gems mono">${fmtGems(p.earnedGems)} Gems</div>
+        </div>`
+      )
       .join('');
   }
 
-  if (myCard && data?.myRank) {
+  // Show pinned "Your Rank" card at bottom when user is outside Top 10 (or show clean rank summary)
+  if (myCard && data?.myRank && !data.myRank.inTop10) {
     const m = data.myRank;
     myCard.classList.remove('hidden');
     if ($('lbMyRankNum')) $('lbMyRankNum').textContent = `#${m.rank}`;
-    if ($('lbMyRankName')) $('lbMyRankName').textContent = `${m.name} (Rank #${m.rank} of ${m.totalPlayers})`;
+    if ($('lbMyRankName')) $('lbMyRankName').textContent = `${m.name}`;
     if ($('lbMyRankGems')) $('lbMyRankGems').textContent = `${fmtGems(m.earnedGems)} Gems`;
     if ($('lbMyRankHint')) {
-      if (m.rank === 1) {
-        $('lbMyRankHint').textContent = 'You are #1 on PlayWallPoint! Keep earning Gems to defend the crown.';
-      } else if (m.inTop10) {
-        $('lbMyRankHint').textContent = `You're in the Top 10! Earn ${fmtGems(m.gemsToNext)} more Gems to move up to #${m.rank - 1}.`;
-      } else {
-        $('lbMyRankHint').textContent = `Earn ${fmtGems(m.gemsToTop10)} more Gems to break into the Top 10!`;
-      }
+      $('lbMyRankHint').textContent = `Earn ${fmtGems(m.gemsToTop10)} more Gems to enter Top 10!`;
     }
   } else if (myCard) {
     myCard.classList.add('hidden');
@@ -959,8 +957,8 @@ async function fetchLeaderboard(forceRefresh = false) {
       throw new Error(data.error || 'Unable to load leaderboard');
     }
   } catch (err) {
-    if ($('lbPodiumWrap') && !state.leaderboardLoaded) {
-      $('lbPodiumWrap').innerHTML = `<div class="lb-skeleton-card">Unable to load leaderboard right now. Tap Refresh to try again.</div>`;
+    if ($('lbPodiumCols') && !state.leaderboardLoaded) {
+      $('lbPodiumCols').innerHTML = `<div class="lb-skeleton-card">Unable to load leaderboard right now. Tap Refresh to try again.</div>`;
     }
     console.warn('[Leaderboard warn]:', err && err.message);
   } finally {
