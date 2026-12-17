@@ -390,6 +390,108 @@ function closeWallView() {
   $('earnCatalogView').classList.remove('hidden');
 }
 
+function describeActivityEntry(h) {
+  const type = String(h.type || 'offer_credit').trim();
+  const rawName = String(h.offerName || '').trim();
+  const rawEvent = String(h.eventName || '').trim();
+  const rawTx = String(h.transactionId || h.id || '').trim();
+  const g = Number(h.gems || 0);
+
+  let title = rawName || 'Activity';
+  let reason = rawEvent;
+  let typeLabel = 'Offer Milestone';
+  let typeBadgeCls = 'badge-indigo';
+  let toneCls = 'is-earn';
+  let iconName = 'gamepad-2';
+
+  if (type === 'offer_credit' || type === 'offer_reversal') {
+    if (rawName.includes(' - ')) {
+      const idx = rawName.lastIndexOf(' - ');
+      const gamePart = rawName.slice(0, idx).trim();
+      const stepPart = rawName.slice(idx + 3).trim();
+      if (gamePart) title = gamePart;
+      if (!reason && stepPart) reason = stepPart;
+      else if (reason && stepPart && stepPart.toLowerCase() !== reason.toLowerCase() && !reason.toLowerCase().includes(stepPart.toLowerCase())) {
+        reason = `${stepPart} (${reason})`;
+      }
+    }
+    if (type === 'offer_reversal') {
+      typeLabel = 'Chargeback';
+      typeBadgeCls = 'badge-rose';
+      toneCls = 'is-rev';
+      iconName = 'rotate-ccw';
+      reason = reason ? `Reversed: ${reason}` : 'Offer credit reversed by advertiser';
+    } else {
+      typeLabel = 'Game Task';
+      typeBadgeCls = 'badge-emerald';
+      toneCls = 'is-earn';
+      iconName = 'gamepad-2';
+      reason = reason || 'Task / Milestone completed';
+    }
+  } else if (type === 'referral_bonus') {
+    const m = rawName.match(/\(([^)]+)\)/);
+    title = '10% Referral Commission';
+    reason = m && m[1] ? `From ${m[1].trim()}'s cashout` : (rawName || 'Friend withdrawal reward');
+    typeLabel = 'Referral 10%';
+    typeBadgeCls = 'badge-indigo';
+    toneCls = 'is-ref';
+    iconName = 'users';
+  } else if (type === 'withdraw') {
+    const m = rawName.match(/\(([^)]+)\)/);
+    const methodPart = rawName.split('(')[0].replace(/withdrawal/i, '').trim() || 'Payout';
+    title = `${methodPart} Cashout`;
+    reason = m && m[1] ? `Account: ${m[1].trim()}` : 'Withdrawal request';
+    typeLabel = 'Withdrawal';
+    typeBadgeCls = 'badge-slate';
+    toneCls = 'is-wd';
+    iconName = 'wallet';
+  } else if (type === 'refund') {
+    title = 'Withdrawal Refund';
+    reason = rawName.replace(/^Refund:\s*/i, '') || 'Returned to balance';
+    typeLabel = 'Refund';
+    typeBadgeCls = 'badge-amber';
+    toneCls = 'is-warn';
+    iconName = 'rotate-ccw';
+  } else if (type === 'admin_adjust') {
+    title = g >= 0 ? 'Admin Bonus Credit' : 'Admin Balance Adjustment';
+    reason = rawName || 'Manual account update';
+    typeLabel = 'Admin Adjust';
+    typeBadgeCls = 'badge-slate';
+    toneCls = g >= 0 ? 'is-ref' : 'is-rev';
+    iconName = 'shield-check';
+  } else {
+    typeLabel = type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    reason = reason || 'Account activity';
+  }
+
+  let matchedOffer = null;
+  if (Array.isArray(state.offers) && state.offers.length) {
+    if (h.offerId) {
+      matchedOffer = state.offers.find((o) => String(o.id) === String(h.offerId));
+    }
+    if (!matchedOffer && title) {
+      const lowTitle = title.toLowerCase();
+      matchedOffer = state.offers.find((o) => {
+        const on = String(o.name || '').trim().toLowerCase();
+        return on && (on === lowTitle || lowTitle.includes(on) || on.includes(lowTitle));
+      });
+    }
+  }
+
+  const shortRef = rawTx.length > 14 ? `#…${rawTx.slice(-8)}` : (rawTx ? `#${rawTx}` : '');
+  return {
+    title,
+    reason,
+    typeLabel,
+    typeBadgeCls,
+    toneCls,
+    iconName,
+    iconUrl: matchedOffer && matchedOffer.icon ? matchedOffer.icon : '',
+    shortRef,
+    fullRef: rawTx,
+  };
+}
+
 function renderHistoryAndWithdrawals() {
   const wdList = state.history.filter((h) => h.type === 'withdraw');
   const wdBody = $('withdrawHistoryBody');
@@ -417,7 +519,13 @@ function renderHistoryAndWithdrawals() {
       .join('');
   }
 
-  const filtered = state.history.filter((h) => state.actFilter === 'all' || h.type === state.actFilter);
+  const filtered = state.history.filter((h) => {
+    if (state.actFilter === 'all') return true;
+    if (state.actFilter === 'offer_credit') {
+      return h.type === 'offer_credit' || h.type === 'referral_bonus' || h.type === 'refund' || (h.type === 'admin_adjust' && Number(h.gems || 0) >= 0);
+    }
+    return h.type === state.actFilter;
+  });
   const actBody = $('activityTableBody');
   if (!filtered.length) {
     actBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:28px;">No activity yet</td></tr>';
@@ -427,24 +535,39 @@ function renderHistoryAndWithdrawals() {
     .map((h) => {
       const g = Number(h.gems || 0);
       const isPos = g >= 0;
+      const stRaw = String(h.status || 'approved').toLowerCase();
       const badgeCls =
-        h.status === 'approved' || h.status === 'paid'
+        stRaw === 'approved' || stRaw === 'paid'
           ? 'badge-emerald'
-          : h.status === 'rejected'
+          : stRaw === 'rejected'
           ? 'badge-rose'
           : 'badge-amber';
+      const stLabel = stRaw.charAt(0).toUpperCase() + stRaw.slice(1);
+      const info = describeActivityEntry(h);
+      const iconHtml = info.iconUrl
+        ? `<img src="${escapeHtml(info.iconUrl)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<i data-lucide=\\'gamepad-2\\' style=\\'width:17px;height:17px;\\'></i>'" />`
+        : `<i data-lucide="${escapeHtml(info.iconName)}" style="width:17px;height:17px;"></i>`;
       return `<tr>
         <td>
-          <div style="font-weight:700;">${escapeHtml(h.offerName || 'Activity')}</div>
-          <div class="mono" style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(h.transactionId || h.id)}</div>
+          <div class="act-item">
+            <div class="act-icon ${info.toneCls}">${iconHtml}</div>
+            <div class="act-main">
+              <div class="act-title">${escapeHtml(info.title)}</div>
+              <div class="act-meta">
+                ${info.reason ? `<span class="act-reason ${info.toneCls}">${escapeHtml(info.reason)}</span>` : ''}
+                ${info.shortRef ? `<span class="act-ref mono" title="${escapeHtml(info.fullRef)}">${escapeHtml(info.shortRef)}</span>` : ''}
+              </div>
+            </div>
+          </div>
         </td>
-        <td><span class="badge badge-slate">${escapeHtml(h.type || 'event')}</span></td>
-        <td class="mono" style="font-weight:700;color:${isPos ? 'var(--emerald)' : 'var(--rose)'};">${isPos ? '+' : ''}${fmtGems(g)}</td>
-        <td><span class="badge ${badgeCls}">${escapeHtml(h.status || 'approved')}</span></td>
+        <td><span class="badge ${info.typeBadgeCls}">${escapeHtml(info.typeLabel)}</span></td>
+        <td class="mono" style="font-weight:700;color:${isPos ? 'var(--emerald)' : 'var(--rose)'};white-space:nowrap;">${isPos ? '+' : ''}${fmtGems(g)}</td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(stLabel)}</span></td>
         <td style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;">${fmtDate(h.createdAt)}</td>
       </tr>`;
     })
     .join('');
+  refreshIcons();
 }
 
 async function fetchOffers() {
