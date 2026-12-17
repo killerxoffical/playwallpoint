@@ -73,24 +73,63 @@ const state = {
   referralEarnings: [],
   refListPage: 1,
   refEarnPage: 1,
+  leaderboard: null,
+  leaderboardLoaded: false,
   unsubs: [],
 };
 
 const REF_PAGE_SIZE = 10;
 
-// Capture incoming ?ref=CODE from invite URL
+function saveStoredRefCode(code) {
+  const clean = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+  if (!clean) return '';
+  try { localStorage.setItem('pwp_ref_code', clean); } catch {}
+  try { sessionStorage.setItem('pwp_ref_code', clean); } catch {}
+  try { document.cookie = `pwp_ref_code=${encodeURIComponent(clean)};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`; } catch {}
+  return clean;
+}
+
+function readStoredRefCode() {
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const fromQuery = sp.get('ref') || sp.get('r') || sp.get('code') || '';
+    if (fromQuery) return saveStoredRefCode(fromQuery);
+  } catch {}
+  try {
+    const hm = (window.location.hash || '').match(/ref=([A-Za-z0-9_-]{4,32})/i);
+    if (hm && hm[1]) return saveStoredRefCode(hm[1]);
+  } catch {}
+  try {
+    const ls = localStorage.getItem('pwp_ref_code');
+    if (ls) return ls.trim().toUpperCase();
+  } catch {}
+  try {
+    const ss = sessionStorage.getItem('pwp_ref_code');
+    if (ss) return ss.trim().toUpperCase();
+  } catch {}
+  try {
+    const cm = document.cookie.match(/(?:^|;\s*)pwp_ref_code=([^;]+)/);
+    if (cm && cm[1]) return decodeURIComponent(cm[1]).trim().toUpperCase();
+  } catch {}
+  return '';
+}
+
+function clearStoredRefCode() {
+  try { localStorage.removeItem('pwp_ref_code'); } catch {}
+  try { sessionStorage.removeItem('pwp_ref_code'); } catch {}
+  try { document.cookie = 'pwp_ref_code=;path=/;max-age=0;SameSite=Lax'; } catch {}
+}
+
+// Capture incoming ?ref=CODE / ?r=CODE / #ref=CODE from invite URL immediately
 try {
-  const sp = new URLSearchParams(window.location.search);
-  const incomingRef = (sp.get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
-  if (incomingRef) {
-    localStorage.setItem('pwp_ref_code', incomingRef);
-  }
-  const activeRef = localStorage.getItem('pwp_ref_code') || '';
+  const activeRef = readStoredRefCode();
   if (activeRef) {
     const b = document.getElementById('signupRefBanner');
     const t = document.getElementById('signupRefCodeTxt');
+    const inp = document.getElementById('authRefCode');
     if (b) b.classList.remove('hidden');
     if (t) t.textContent = activeRef;
+    if (inp && !inp.value) inp.value = activeRef;
   }
 } catch {}
 
@@ -145,13 +184,14 @@ function switchScreen(name) {
   const titles = {
     earn: 'Earn',
     wallet: 'Cashout',
+    leaderboard: 'Top 10 Leaderboard',
     referrals: 'Referrals',
     activity: 'Activity',
     profile: 'Profile',
   };
   if ($('pageTitle')) $('pageTitle').textContent = titles[name] || 'PlayWallPoint';
 
-  ['earn', 'wallet', 'referrals', 'activity', 'profile'].forEach((s) => {
+  ['earn', 'wallet', 'leaderboard', 'referrals', 'activity', 'profile'].forEach((s) => {
     const el = $(`scr-${s}`);
     if (el) el.classList.toggle('hidden', s !== name);
   });
@@ -159,6 +199,9 @@ function switchScreen(name) {
   document.querySelectorAll('[data-screen]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.screen === name);
   });
+  if (name === 'leaderboard') {
+    fetchLeaderboard(!state.leaderboardLoaded);
+  }
   refreshIcons();
 }
 
@@ -544,10 +587,11 @@ function attachListeners(user) {
         $('profTgInput').value = tg;
       }
 
-      // Referral code & live lists
+      // Referral code, sponsor status & live lists
       if (state.profile.referralCode) {
         applyReferralCodeUI(state.profile.referralCode);
       }
+      syncReferredByUI(state.profile);
       const refObj = state.profile.referrals && typeof state.profile.referrals === 'object' ? state.profile.referrals : {};
       state.referralsList = Object.values(refObj).sort((a, b) => Number(b.joinedAt || 0) - Number(a.joinedAt || 0));
       const earnObj = state.profile.referralEarnings && typeof state.profile.referralEarnings === 'object' ? state.profile.referralEarnings : {};
@@ -713,6 +757,7 @@ function setAuthMode(signup) {
   $('tabAuthSignup').classList.toggle('active', state.isSignup);
   $('tabAuthLogin').classList.toggle('active', !state.isSignup);
   $('authNameWrap').classList.toggle('hidden', !state.isSignup);
+  if ($('authRefWrap')) $('authRefWrap').classList.toggle('hidden', !state.isSignup);
   if ($('btnForgotPass')) $('btnForgotPass').classList.toggle('hidden', state.isSignup);
   $('btnAuthSubmit').textContent = state.isSignup ? 'Start Earning Now' : 'Sign In';
 }
@@ -727,15 +772,27 @@ function applyReferralCodeUI(code) {
   if ($('profRefCodeInput')) $('profRefCodeInput').value = clean;
 }
 
-async function syncReferralAccount(user) {
-  if (!user) return;
-  const fallbackCode = `PWP${String(user.uid || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
-  applyReferralCodeUI(state.profile?.referralCode || fallbackCode);
-  let refCode = '';
-  try {
-    const sp = new URLSearchParams(window.location.search);
-    refCode = (sp.get('ref') || localStorage.getItem('pwp_ref_code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
-  } catch {}
+function syncReferredByUI(profile) {
+  const hasRef = Boolean(profile && profile.referredBy);
+  if ($('applyRefCodeCard')) $('applyRefCodeCard').style.display = hasRef ? 'none' : 'flex';
+  if ($('referredByBanner')) {
+    $('referredByBanner').classList.toggle('hidden', !hasRef);
+    if (hasRef) {
+      if ($('referredByNameTxt')) $('referredByNameTxt').textContent = profile.referredByName || 'PlayWallPoint Member';
+      if ($('referredByCodeTxt')) $('referredByCodeTxt').textContent = profile.referredByCode || 'Linked';
+    }
+  }
+}
+
+async function syncReferralAccount(user, manualCode = '', attempt = 1) {
+  if (!user) return null;
+  if (state.profile?.referralCode) {
+    applyReferralCodeUI(state.profile.referralCode);
+  }
+  const refCode = manualCode
+    ? String(manualCode).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32)
+    : readStoredRefCode();
+
   try {
     const token = await user.getIdToken();
     const res = await fetch('/api/referral', {
@@ -744,17 +801,170 @@ async function syncReferralAccount(user) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ refCode }),
+      body: JSON.stringify({
+        refCode,
+        manualApply: Boolean(manualCode),
+        name: user.displayName || state.profile?.name || '',
+        email: user.email || state.profile?.email || '',
+      }),
     });
     const data = await res.json();
-    if (res.ok && data.ok && data.referralCode) {
-      applyReferralCodeUI(data.referralCode);
+    if (res.ok && data.ok) {
+      if (data.referralCode) applyReferralCodeUI(data.referralCode);
       if (data.referredBy) {
-        try { localStorage.removeItem('pwp_ref_code'); } catch {}
+        clearStoredRefCode();
+        syncReferredByUI({
+          referredBy: data.referredBy,
+          referredByCode: data.referredByCode,
+          referredByName: data.referredByName,
+        });
       }
+      if (data.linkedNow) {
+        showToast(data.refMessage || 'Referral code applied successfully!', 'success');
+      } else if (manualCode && data.refStatus !== 'linked') {
+        showToast(data.refMessage || 'Could not apply referral code', 'error');
+      }
+      return data;
+    }
+    if (manualCode) {
+      showToast(data.error || 'Could not apply referral code', 'error');
     }
   } catch (err) {
     console.warn('[Referral sync warn]:', err && err.message);
+    if (!manualCode && attempt < 3) {
+      setTimeout(() => syncReferralAccount(user, '', attempt + 1), 2000 * attempt);
+    } else if (manualCode) {
+      showToast('Network error applying referral code. Please try again.', 'error');
+    }
+  }
+  return null;
+}
+
+// ============================================================
+// TOP 10 GEMS LEADERBOARD ENGINE (PP QUEST STYLE)
+// ============================================================
+function renderAvatarInner(player) {
+  const letter = escapeHtml((player.name || 'P').trim().charAt(0).toUpperCase() || 'P');
+  if (player.photoURL) {
+    return `<img src="${escapeHtml(player.photoURL)}" alt="${escapeHtml(player.name)}" referrerpolicy="no-referrer" onerror="this.remove()" />`;
+  }
+  return letter;
+}
+
+function renderLeaderboardUI(data) {
+  const podium = $('lbPodiumWrap');
+  const listWrap = $('lbListWrap');
+  const myCard = $('lbMyRankCard');
+  if (!podium || !listWrap) return;
+
+  const top10 = Array.isArray(data?.top10) ? data.top10 : [];
+  const totalPlayers = Number(data?.totalPlayers || top10.length);
+
+  if ($('lbTotalPlayersPill')) {
+    $('lbTotalPlayersPill').textContent = `${totalPlayers.toLocaleString()} Active Players`;
+  }
+  if ($('lbUpdatedBadge') && data?.updatedAt) {
+    try {
+      const t = new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      $('lbUpdatedBadge').textContent = `Updated ${t}`;
+    } catch {}
+  }
+
+  if (!top10.length) {
+    podium.innerHTML = '<div class="lb-skeleton-card">No players ranked yet — start earning Gems to take #1!</div>';
+    listWrap.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">No leaderboard entries yet.</div>';
+  } else {
+    const p1 = top10[0];
+    const p2 = top10[1];
+    const p3 = top10[2];
+    const podiumOrder = [p2, p1, p3].filter(Boolean);
+    const medalLabels = { 1: '👑 #1 CHAMPION', 2: '🥈 #2 RUNNER-UP', 3: '🥉 #3 PODIUM' };
+
+    podium.innerHTML = podiumOrder
+      .map((p) => {
+        const youTag = p.isMe ? ' <span class="badge badge-emerald" style="margin-left:4px;">YOU</span>' : '';
+        return `
+        <div class="lb-podium-card rank-${p.rank}">
+          <div class="lb-podium-medal">${medalLabels[p.rank] || `#${p.rank}`}</div>
+          <div class="lb-avatar-ring">${renderAvatarInner(p)}</div>
+          <div class="lb-podium-name">${escapeHtml(p.name)}${youTag}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${Number(p.completedOffers || 0)} offers completed</div>
+          <div class="lb-podium-gems mono">💎 ${fmtGems(p.earnedGems)} Gems</div>
+        </div>`;
+      })
+      .join('');
+
+    listWrap.innerHTML = top10
+      .map((p) => {
+        const rankIcon = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : `#${p.rank}`;
+        return `
+        <div class="lb-row ${p.isMe ? 'is-me' : ''}">
+          <div class="lb-row-left">
+            <span class="lb-rank-num mono">${rankIcon}</span>
+            <span class="lb-row-avatar">${renderAvatarInner(p)}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-size:0.9rem;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</span>
+                ${p.isMe ? '<span class="badge badge-emerald">YOU</span>' : ''}
+              </div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">${Number(p.completedOffers || 0)} offers completed</div>
+            </div>
+          </div>
+          <div class="lb-row-gems mono">💎 ${fmtGems(p.earnedGems)} Gems</div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  if (myCard && data?.myRank) {
+    const m = data.myRank;
+    myCard.classList.remove('hidden');
+    if ($('lbMyRankNum')) $('lbMyRankNum').textContent = `#${m.rank}`;
+    if ($('lbMyRankName')) $('lbMyRankName').textContent = `${m.name} (Rank #${m.rank} of ${m.totalPlayers})`;
+    if ($('lbMyRankGems')) $('lbMyRankGems').textContent = `${fmtGems(m.earnedGems)} Gems`;
+    if ($('lbMyRankHint')) {
+      if (m.rank === 1) {
+        $('lbMyRankHint').textContent = 'You are #1 on PlayWallPoint! Keep earning Gems to defend the crown.';
+      } else if (m.inTop10) {
+        $('lbMyRankHint').textContent = `You're in the Top 10! Earn ${fmtGems(m.gemsToNext)} more Gems to move up to #${m.rank - 1}.`;
+      } else {
+        $('lbMyRankHint').textContent = `Earn ${fmtGems(m.gemsToTop10)} more Gems to break into the Top 10!`;
+      }
+    }
+  } else if (myCard) {
+    myCard.classList.add('hidden');
+  }
+  refreshIcons();
+}
+
+async function fetchLeaderboard(forceRefresh = false) {
+  const btn = $('btnRefreshLeaderboard');
+  if (btn) btn.disabled = true;
+  try {
+    const headers = {};
+    if (state.user) {
+      const token = await state.user.getIdToken();
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`/api/leaderboard${forceRefresh ? '?refresh=1' : ''}`, {
+      headers,
+      cache: 'no-store',
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      state.leaderboard = data;
+      state.leaderboardLoaded = true;
+      renderLeaderboardUI(data);
+    } else {
+      throw new Error(data.error || 'Unable to load leaderboard');
+    }
+  } catch (err) {
+    if ($('lbPodiumWrap') && !state.leaderboardLoaded) {
+      $('lbPodiumWrap').innerHTML = `<div class="lb-skeleton-card">Unable to load leaderboard right now. Tap Refresh to try again.</div>`;
+    }
+    console.warn('[Leaderboard warn]:', err && err.message);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -922,6 +1132,8 @@ if ('IntersectionObserver' in window) {
 }
 
 $('btnGoogleSignIn').addEventListener('click', async () => {
+  const typedRef = ($('authRefCode')?.value || '').trim();
+  if (typedRef) saveStoredRefCode(typedRef);
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (err) {
@@ -934,6 +1146,8 @@ $('authForm').addEventListener('submit', async (e) => {
   const email = $('authEmail').value.trim();
   const pass = $('authPass').value;
   const name = $('authName').value.trim();
+  const typedRef = ($('authRefCode')?.value || '').trim();
+  if (typedRef) saveStoredRefCode(typedRef);
   const btn = $('btnAuthSubmit');
   btn.disabled = true;
   try {
@@ -1142,7 +1356,7 @@ try {
     const cg = localStorage.getItem('pwp_cached_gems');
     if (cg && $('topGems')) $('topGems').textContent = cg;
     const lastScr = localStorage.getItem('pwp_last_screen');
-    if (lastScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(lastScr)) {
+    if (lastScr && ['earn', 'wallet', 'leaderboard', 'referrals', 'activity', 'profile'].includes(lastScr)) {
       switchScreen(lastScr);
     }
   }
@@ -1310,6 +1524,30 @@ if ($('btnCopyProfRef')) {
 if ($('btnGoReferralsFromProf')) {
   $('btnGoReferralsFromProf').addEventListener('click', () => switchScreen('referrals'));
 }
+if ($('btnRefreshLeaderboard')) {
+  $('btnRefreshLeaderboard').addEventListener('click', () => {
+    fetchLeaderboard(true);
+    showToast('Refreshing Top 10 Gems Leaderboard...', 'info');
+  });
+}
+if ($('manualApplyRefForm')) {
+  $('manualApplyRefForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    const code = ($('manualRefCodeInput')?.value || '').trim();
+    if (!code) return showToast('Enter a referral code first', 'error');
+    const btn = $('btnManualApplyRef');
+    if (btn) btn.disabled = true;
+    try {
+      const out = await syncReferralAccount(state.user, code);
+      if (out && out.linkedNow && $('manualRefCodeInput')) {
+        $('manualRefCodeInput').value = '';
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+}
 if ($('btnRefListPrev')) {
   $('btnRefListPrev').addEventListener('click', () => {
     if (state.refListPage > 1) {
@@ -1359,13 +1597,14 @@ onAuthStateChanged(auth, async (user) => {
   $('authView').classList.add('hidden');
   $('appShell').classList.remove('hidden');
   const savedScr = (() => { try { return localStorage.getItem('pwp_last_screen'); } catch { return null; } })();
-  if (savedScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(savedScr)) {
+  if (savedScr && ['earn', 'wallet', 'leaderboard', 'referrals', 'activity', 'profile'].includes(savedScr)) {
     switchScreen(savedScr);
   }
   refreshIcons();
 
   attachListeners(user);
   fetchOffers();
+  fetchLeaderboard(false);
   ensureUserProfile(user)
     .catch((err) => {
       console.warn('[Profile init warn]:', err && err.message);
