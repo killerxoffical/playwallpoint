@@ -56,6 +56,7 @@ exports.handler = async (event) => {
         if (u.banned === true) continue;
         const uid = sanitizeKey(uidRaw);
         const earned = roundGems(Math.max(Number(u.totalEarned || 0), Number(u.gems || 0)));
+        if (earned <= 0) continue; // Exclude 0-Gems accounts from Top 10 leaderboard!
         const currentGems = roundGems(Number(u.gems || 0));
         const completedOffers = Math.max(0, Math.floor(Number(u.completedOffers || 0)));
         const createdAt = Number(u.createdAt || 0);

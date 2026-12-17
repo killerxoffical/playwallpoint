@@ -106,7 +106,7 @@ exports.handler = async (event) => {
         const next = {
           ...wd,
           status: action === 'approve_withdraw' ? 'paid' : 'rejected',
-          adminNote: note || (action === 'approve_withdraw' ? 'Paid by Admin (NET 30)' : 'Cancelled & refunded by Admin'),
+          adminNote: note || (action === 'approve_withdraw' ? 'Approved & Paid by Admin' : 'Rejected & refunded by Admin'),
           processedBy: admin.email || admin.uid,
           processedAt: now,
           updatedAt: now,

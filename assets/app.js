@@ -225,9 +225,6 @@ function renderBalanceAndRates() {
   if ($('binanceRateHint')) $('binanceRateHint').textContent = `${usdtRate} Gems = 1 USDT`;
   if ($('wdAvailGems')) $('wdAvailGems').textContent = `${fmtGems(gems)} Gems`;
 
-  const net30Date = fmtDate(Date.now() + 30 * 86400000);
-  if ($('wdNet30Date')) $('wdNet30Date').textContent = `NET 30 (${net30Date})`;
-
   updateWithdrawPreview();
 }
 
@@ -413,13 +410,13 @@ function renderHistoryAndWithdrawals() {
             : w.status === 'rejected'
             ? 'badge-rose'
             : 'badge-amber';
-        const due = w.eligibleAt ? fmtDate(w.eligibleAt) : fmtDate(Number(w.createdAt || 0) + 30 * 86400000);
+        const subDate = fmtDate(w.createdAt);
         return `<tr>
           <td><strong>${escapeHtml((w.offerName || '').split('(')[0].replace('Withdrawal', '').trim() || 'Payout')}</strong></td>
           <td class="mono" style="font-size:0.78rem;">${escapeHtml((w.offerName || '').match(/\(([^)]+)\)/)?.[1] || '—')}</td>
           <td class="mono">${fmtGems(Math.abs(w.gems || 0))}</td>
           <td class="mono">${w.currency === 'USDT' ? `$${Number(w.payoutAmount || 0).toFixed(2)}` : `৳${Number(w.payoutAmount || 0).toFixed(2)}`}</td>
-          <td class="mono" style="font-size:0.76rem;color:var(--text-muted);">${due}</td>
+          <td class="mono" style="font-size:0.76rem;color:var(--text-muted);">${subDate}</td>
           <td><span class="badge ${badgeCls}">${escapeHtml(w.status)}</span></td>
         </tr>`;
       })
@@ -857,29 +854,40 @@ function renderLeaderboardUI(data) {
   const myCard = $('lbMyRankCard');
   if (!podiumCols || !listWrap) return;
 
-  const top10 = Array.isArray(data?.top10) ? data.top10 : [];
-  const totalPlayers = Number(data?.totalPlayers || top10.length);
-
-  if ($('lbTotalPlayersPill')) {
-    $('lbTotalPlayersPill').textContent = `Live Gems Ranking • ${totalPlayers.toLocaleString()} Players`;
-  }
-  if ($('lbHeroMyGems')) {
-    const myGems = data?.myRank ? data.myRank.earnedGems : Number(state.profile?.totalEarned || state.profile?.gems || 0);
-    $('lbHeroMyGems').textContent = fmtGems(myGems);
-  }
+  // Strictly filter >0 Gems ONLY — 0 Gems players are never shown
+  const top10 = (Array.isArray(data?.top10) ? data.top10 : []).filter((p) => Number(p.earnedGems || 0) > 0);
 
   if (!top10.length) {
-    podiumCols.innerHTML = '<div class="lb-skeleton-card">No players ranked yet — start earning Gems to take #1!</div>';
+    podiumCols.innerHTML = '<div class="lb-skeleton-card">No players with Gems yet — start earning to claim #1!</div>';
     listWrap.innerHTML = '';
   } else {
-    const p1 = top10[0] || { rank: 1, name: 'Top Earner', earnedGems: 0, completedOffers: 0 };
-    const p2 = top10[1] || { rank: 2, name: 'Rank 2', earnedGems: 0, completedOffers: 0 };
-    const p3 = top10[2] || { rank: 3, name: 'Rank 3', earnedGems: 0, completedOffers: 0 };
+    const p1 = top10[0] || null;
+    const p2 = top10[1] || null;
+    const p3 = top10[2] || null;
 
-    const buildPodiumCol = (p, cls) => `
+    const buildPodiumCol = (p, rankNum, cls) => {
+      if (!p) {
+        return `
+      <div class="lb-pq-col ${cls}" style="opacity:0.45;">
+        <div class="lb-pq-av-wrap">
+          ${rankNum === 1 ? '<span class="lb-pq-crown">👑</span>' : `<span class="lb-pq-dot ${cls}"></span>`}
+          <div class="lb-pq-av ${cls}">—</div>
+        </div>
+        <p class="lb-pq-name">—</p>
+        <div class="lb-pq-gems-sub mono">&nbsp;</div>
+        <div class="lb-pq-pedestal">
+          <div class="lb-pq-lid ${cls}"></div>
+          <div class="lb-pq-pillar ${cls}">
+            <span class="lb-pq-stars">★★★</span>
+            <span class="lb-pq-big-num">${rankNum}</span>
+          </div>
+        </div>
+      </div>`;
+      }
+      return `
       <div class="lb-pq-col ${cls}">
         <div class="lb-pq-av-wrap">
-          ${p.rank === 1 ? '<span class="lb-pq-crown">👑</span>' : `<span class="lb-pq-dot ${cls}"></span>`}
+          ${rankNum === 1 ? '<span class="lb-pq-crown">👑</span>' : `<span class="lb-pq-dot ${cls}"></span>`}
           <div class="lb-pq-av ${cls}">${renderAvatarInner(p)}</div>
         </div>
         <p class="lb-pq-name">${escapeHtml(p.name)}${p.isMe ? ' • You' : ''}</p>
@@ -888,15 +896,19 @@ function renderLeaderboardUI(data) {
           <div class="lb-pq-lid ${cls}"></div>
           <div class="lb-pq-pillar ${cls}">
             <span class="lb-pq-stars">★★★</span>
-            <span class="lb-pq-big-num">${p.rank}</span>
-            ${p.rank === 1 ? '<span class="lb-pq-champ-tag">🏆 #1 TOP</span>' : ''}
+            <span class="lb-pq-big-num">${rankNum}</span>
+            ${rankNum === 1 ? '<span class="lb-pq-champ-tag">🏆 #1 TOP</span>' : ''}
           </div>
         </div>
       </div>`;
+    };
 
-    podiumCols.innerHTML = buildPodiumCol(p2, 'r2') + buildPodiumCol(p1, 'r1') + buildPodiumCol(p3, 'r3');
+    podiumCols.innerHTML =
+      buildPodiumCol(p2, 2, 'r2') +
+      buildPodiumCol(p1, 1, 'r1') +
+      buildPodiumCol(p3, 3, 'r3');
 
-    // Ranks #4 to #10 ONLY (Exact PP QUEST layout — no duplicate #1-#3 rows!)
+    // Ranks #4 to #10 ONLY (Strictly >0 Gems — stays empty if nobody has earned yet!)
     const rest = top10.slice(3, 10);
     listWrap.innerHTML = rest
       .map(
@@ -919,8 +931,8 @@ function renderLeaderboardUI(data) {
       .join('');
   }
 
-  // Show pinned "Your Rank" card at bottom when user is outside Top 10 (or show clean rank summary)
-  if (myCard && data?.myRank && !data.myRank.inTop10) {
+  // Show pinned "Your Rank" card at bottom only if user has >0 Gems and is ranked outside Top 10
+  if (myCard && data?.myRank && Number(data.myRank.earnedGems || 0) > 0 && !data.myRank.inTop10) {
     const m = data.myRank;
     myCard.classList.remove('hidden');
     if ($('lbMyRankNum')) $('lbMyRankNum').textContent = `#${m.rank}`;
@@ -1294,7 +1306,7 @@ $('withdrawForm').addEventListener('submit', async (e) => {
   const minReq = Math.max(1500, Number(state.wdMethod === 'binance' ? (state.payoutCfg.minBinanceGems || 1500) : (state.payoutCfg.minWithdrawGems || 1500)));
   const gemsAmt = Number($('wdGems').value || 0);
   if (gemsAmt < minReq) {
-    showToast(`Minimum payout is ${minReq.toLocaleString()} Gems (NET 30)`, 'error');
+    showToast(`Minimum payout is ${minReq.toLocaleString()} Gems`, 'error');
     return;
   }
 
@@ -1320,7 +1332,7 @@ $('withdrawForm').addEventListener('submit', async (e) => {
       showToast(data.error || 'Withdrawal failed', 'error');
       return;
     }
-    showToast('NET 30 Cashout submitted! Check Cashout History.', 'success');
+    showToast('Withdrawal request submitted! Admin will review & process shortly.', 'success');
     $('wdGems').value = '';
     updateWithdrawPreview();
   } catch {
