@@ -528,10 +528,6 @@
             <i data-lucide="wallet" style="width:18px;height:18px;"></i>
             <span>Cashout</span>
           </button>
-          <button type="button" class="nav-item" data-screen="leaderboard">
-            <i data-lucide="trophy" style="width:18px;height:18px;"></i>
-            <span>Top 10</span>
-          </button>
           <button type="button" class="nav-item" data-screen="referrals">
             <i data-lucide="users" style="width:18px;height:18px;"></i>
             <span>Referrals</span>
@@ -580,10 +576,6 @@
             <button type="button" class="topbar-tab" data-screen="wallet">
               <i data-lucide="wallet" style="width:15px;height:15px;"></i>
               <span>Cashout</span>
-            </button>
-            <button type="button" class="topbar-tab" data-screen="leaderboard">
-              <i data-lucide="trophy" style="width:15px;height:15px;"></i>
-              <span>Top 10</span>
             </button>
             <button type="button" class="topbar-tab" data-screen="referrals">
               <i data-lucide="users" style="width:15px;height:15px;"></i>
@@ -913,37 +905,6 @@
                     <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No withdrawals yet</td></tr>
                   </tbody>
                 </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SCREEN 2B: TOP 10 GEMS LEADERBOARD (EXACT PP QUEST 3D PODIUM — LEFT ALIGNED, NO TOP BAR, >0 GEMS ONLY) -->
-        <section id="scr-leaderboard" class="hidden">
-          <div class="lb-mobile-stage">
-            <!-- PP QUEST Exact 3D Sunburst Stepped Podium (Top 3: #2 Left | #1 Center | #3 Right) -->
-            <div id="lbPodiumWrap" class="lb-pq-podium-box">
-              <div class="lb-pq-sunburst"></div>
-              <div id="lbPodiumCols" class="lb-pq-podium-cols">
-                <div class="lb-skeleton-card">Loading Top 10 Gems Leaderboard...</div>
-              </div>
-            </div>
-
-            <!-- Ranks #4 to #10 Clean Card Stack (>0 Gems ONLY) -->
-            <div id="lbListWrap" class="lb-pq-rows"></div>
-
-            <!-- Current User Rank Card (Shown cleanly at bottom if ranked outside Top 10 with >0 Gems) -->
-            <div id="lbMyRankCard" class="lb-my-rank-card hidden">
-              <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-                <div id="lbMyRankNum" class="lb-my-rank-badge mono">#—</div>
-                <div style="min-width:0;">
-                  <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Your Rank</div>
-                  <div id="lbMyRankName" style="font-size:0.9rem;font-weight:800;color:var(--text);">—</div>
-                  <div id="lbMyRankHint" style="font-size:0.74rem;color:var(--text-secondary);margin-top:1px;">Keep earning Gems!</div>
-                </div>
-              </div>
-              <div style="text-align:right;flex-shrink:0;">
-                <div id="lbMyRankGems" class="mono" style="font-size:0.98rem;font-weight:900;color:#059669;">0 Gems</div>
               </div>
             </div>
           </div>
@@ -1354,10 +1315,6 @@
       <button type="button" class="mob-nav-btn" data-screen="wallet">
         <i data-lucide="wallet" style="width:19px;height:19px;"></i>
         <span>Cashout</span>
-      </button>
-      <button type="button" class="mob-nav-btn" data-screen="leaderboard">
-        <i data-lucide="trophy" style="width:19px;height:19px;"></i>
-        <span>Top 10</span>
       </button>
       <button type="button" class="mob-nav-btn" data-screen="referrals">
         <i data-lucide="users" style="width:19px;height:19px;"></i>

@@ -73,8 +73,6 @@ const state = {
   referralEarnings: [],
   refListPage: 1,
   refEarnPage: 1,
-  leaderboard: null,
-  leaderboardLoaded: false,
   unsubs: [],
 };
 
@@ -184,14 +182,13 @@ function switchScreen(name) {
   const titles = {
     earn: 'Earn',
     wallet: 'Cashout',
-    leaderboard: 'Top 10 Leaderboard',
     referrals: 'Referrals',
     activity: 'Activity',
     profile: 'Profile',
   };
   if ($('pageTitle')) $('pageTitle').textContent = titles[name] || 'PlayWallPoint';
 
-  ['earn', 'wallet', 'leaderboard', 'referrals', 'activity', 'profile'].forEach((s) => {
+  ['earn', 'wallet', 'referrals', 'activity', 'profile'].forEach((s) => {
     const el = $(`scr-${s}`);
     if (el) el.classList.toggle('hidden', s !== name);
   });
@@ -199,9 +196,6 @@ function switchScreen(name) {
   document.querySelectorAll('[data-screen]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.screen === name);
   });
-  if (name === 'leaderboard') {
-    fetchLeaderboard(!state.leaderboardLoaded);
-  }
   refreshIcons();
 }
 
@@ -837,162 +831,6 @@ async function syncReferralAccount(user, manualCode = '', attempt = 1) {
   return null;
 }
 
-// ============================================================
-// TOP 10 GEMS LEADERBOARD ENGINE (PP QUEST STYLE)
-// ============================================================
-function renderAvatarInner(player) {
-  const letter = escapeHtml((player.name || 'P').trim().charAt(0).toUpperCase() || 'P');
-  if (player.photoURL) {
-    return `<img src="${escapeHtml(player.photoURL)}" alt="${escapeHtml(player.name)}" referrerpolicy="no-referrer" onerror="this.remove()" />`;
-  }
-  return letter;
-}
-
-function renderLeaderboardUI(data) {
-  const podiumCols = $('lbPodiumCols');
-  const listWrap = $('lbListWrap');
-  const myCard = $('lbMyRankCard');
-  if (!podiumCols || !listWrap) return;
-
-  // Strictly filter >0 Gems ONLY — 0 Gems players are never shown
-  const top10 = (Array.isArray(data?.top10) ? data.top10 : []).filter((p) => Number(p.earnedGems || 0) > 0);
-
-  if (!top10.length) {
-    podiumCols.innerHTML = '<div class="lb-skeleton-card">No players with Gems yet — start earning to claim #1!</div>';
-    listWrap.innerHTML = '';
-  } else {
-    const p1 = top10[0] || null;
-    const p2 = top10[1] || null;
-    const p3 = top10[2] || null;
-
-    const buildPodiumCol = (p, rankNum, cls) => {
-      if (!p) {
-        return `
-      <div class="lb-pq-col ${cls}" style="opacity:0.45;">
-        <div class="lb-pq-av-wrap">
-          ${rankNum === 1 ? '<span class="lb-pq-crown">👑</span>' : `<span class="lb-pq-dot ${cls}"></span>`}
-          <div class="lb-pq-av ${cls}">—</div>
-        </div>
-        <p class="lb-pq-name">—</p>
-        <div class="lb-pq-gems-sub mono">&nbsp;</div>
-        <div class="lb-pq-pedestal">
-          <div class="lb-pq-lid ${cls}"></div>
-          <div class="lb-pq-pillar ${cls}">
-            <span class="lb-pq-stars">★★★</span>
-            <span class="lb-pq-big-num">${rankNum}</span>
-          </div>
-        </div>
-      </div>`;
-      }
-      return `
-      <div class="lb-pq-col ${cls}">
-        <div class="lb-pq-av-wrap">
-          ${rankNum === 1 ? '<span class="lb-pq-crown">👑</span>' : `<span class="lb-pq-dot ${cls}"></span>`}
-          <div class="lb-pq-av ${cls}">${renderAvatarInner(p)}</div>
-        </div>
-        <p class="lb-pq-name">${escapeHtml(p.name)}${p.isMe ? ' • You' : ''}</p>
-        <div class="lb-pq-gems-sub mono">${fmtGems(p.earnedGems)} <span>Gems</span></div>
-        <div class="lb-pq-pedestal">
-          <div class="lb-pq-lid ${cls}"></div>
-          <div class="lb-pq-pillar ${cls}">
-            <span class="lb-pq-stars">★★★</span>
-            <span class="lb-pq-big-num">${rankNum}</span>
-            ${rankNum === 1 ? '<span class="lb-pq-champ-tag">🏆 #1 TOP</span>' : ''}
-          </div>
-        </div>
-      </div>`;
-    };
-
-    podiumCols.innerHTML =
-      buildPodiumCol(p2, 2, 'r2') +
-      buildPodiumCol(p1, 1, 'r1') +
-      buildPodiumCol(p3, 3, 'r3');
-
-    // Always render Ranks #4 to #10: real (>0 Gems) player OR clean Open/Empty slot card!
-    const rowsHtml = [];
-    for (let rankNum = 4; rankNum <= 10; rankNum++) {
-      const p = top10[rankNum - 1] || null;
-      if (p) {
-        rowsHtml.push(`
-        <div class="lb-pq-row ${p.isMe ? 'is-me' : ''}">
-          <div class="lb-pq-row-left">
-            <span class="lb-pq-rank-badge mono">#${rankNum}</span>
-            <span class="lb-pq-row-av">${renderAvatarInner(p)}</span>
-            <div style="min-width:0;">
-              <div style="font-weight:800;font-size:0.86rem;color:var(--text);display:flex;align-items:center;gap:6px;">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</span>
-                ${p.isMe ? '<span class="badge badge-emerald" style="font-size:0.64rem;padding:2px 6px;">YOU</span>' : ''}
-              </div>
-              <div style="font-size:0.71rem;color:var(--text-muted);">${Number(p.completedOffers || 0)} offers completed</div>
-            </div>
-          </div>
-          <div class="lb-pq-row-gems mono">${fmtGems(p.earnedGems)} Gems</div>
-        </div>`);
-      } else {
-        rowsHtml.push(`
-        <div class="lb-pq-row is-empty">
-          <div class="lb-pq-row-left">
-            <span class="lb-pq-rank-badge mono">#${rankNum}</span>
-            <span class="lb-pq-row-av empty-av">—</span>
-            <div style="min-width:0;">
-              <div style="font-weight:700;font-size:0.84rem;color:var(--text-muted);">Open Spot</div>
-              <div style="font-size:0.7rem;color:#94a3b8;">Earn Gems to claim #${rankNum}</div>
-            </div>
-          </div>
-          <div class="lb-pq-row-gems empty-gems mono">— Gems</div>
-        </div>`);
-      }
-    }
-    listWrap.innerHTML = rowsHtml.join('');
-  }
-
-  // Show pinned "Your Rank" card at bottom only if user has >0 Gems and is ranked outside Top 10
-  if (myCard && data?.myRank && Number(data.myRank.earnedGems || 0) > 0 && !data.myRank.inTop10) {
-    const m = data.myRank;
-    myCard.classList.remove('hidden');
-    if ($('lbMyRankNum')) $('lbMyRankNum').textContent = `#${m.rank}`;
-    if ($('lbMyRankName')) $('lbMyRankName').textContent = `${m.name}`;
-    if ($('lbMyRankGems')) $('lbMyRankGems').textContent = `${fmtGems(m.earnedGems)} Gems`;
-    if ($('lbMyRankHint')) {
-      $('lbMyRankHint').textContent = `Earn ${fmtGems(m.gemsToTop10)} more Gems to enter Top 10!`;
-    }
-  } else if (myCard) {
-    myCard.classList.add('hidden');
-  }
-  refreshIcons();
-}
-
-async function fetchLeaderboard(forceRefresh = false) {
-  const btn = $('btnRefreshLeaderboard');
-  if (btn) btn.disabled = true;
-  try {
-    const headers = {};
-    if (state.user) {
-      const token = await state.user.getIdToken();
-      headers.Authorization = `Bearer ${token}`;
-    }
-    const res = await fetch(`/api/leaderboard${forceRefresh ? '?refresh=1' : ''}`, {
-      headers,
-      cache: 'no-store',
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      state.leaderboard = data;
-      state.leaderboardLoaded = true;
-      renderLeaderboardUI(data);
-    } else {
-      throw new Error(data.error || 'Unable to load leaderboard');
-    }
-  } catch (err) {
-    if ($('lbPodiumCols') && !state.leaderboardLoaded) {
-      $('lbPodiumCols').innerHTML = `<div class="lb-skeleton-card">Unable to load leaderboard right now. Tap Refresh to try again.</div>`;
-    }
-    console.warn('[Leaderboard warn]:', err && err.message);
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
 function renderReferralsUI() {
   const refs = state.referralsList || [];
   const earns = state.referralEarnings || [];
@@ -1381,8 +1219,10 @@ try {
     const cg = localStorage.getItem('pwp_cached_gems');
     if (cg && $('topGems')) $('topGems').textContent = cg;
     const lastScr = localStorage.getItem('pwp_last_screen');
-    if (lastScr && ['earn', 'wallet', 'leaderboard', 'referrals', 'activity', 'profile'].includes(lastScr)) {
+    if (lastScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(lastScr)) {
       switchScreen(lastScr);
+    } else {
+      switchScreen('earn');
     }
   }
 } catch {}
@@ -1549,12 +1389,6 @@ if ($('btnCopyProfRef')) {
 if ($('btnGoReferralsFromProf')) {
   $('btnGoReferralsFromProf').addEventListener('click', () => switchScreen('referrals'));
 }
-if ($('btnRefreshLeaderboard')) {
-  $('btnRefreshLeaderboard').addEventListener('click', () => {
-    fetchLeaderboard(true);
-    showToast('Refreshing Top 10 Gems Leaderboard...', 'info');
-  });
-}
 if ($('manualApplyRefForm')) {
   $('manualApplyRefForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1622,14 +1456,15 @@ onAuthStateChanged(auth, async (user) => {
   $('authView').classList.add('hidden');
   $('appShell').classList.remove('hidden');
   const savedScr = (() => { try { return localStorage.getItem('pwp_last_screen'); } catch { return null; } })();
-  if (savedScr && ['earn', 'wallet', 'leaderboard', 'referrals', 'activity', 'profile'].includes(savedScr)) {
+  if (savedScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(savedScr)) {
     switchScreen(savedScr);
+  } else {
+    switchScreen('earn');
   }
   refreshIcons();
 
   attachListeners(user);
   fetchOffers();
-  fetchLeaderboard(false);
   ensureUserProfile(user)
     .catch((err) => {
       console.warn('[Profile init warn]:', err && err.message);
