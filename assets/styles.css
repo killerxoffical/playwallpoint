@@ -2840,6 +2840,29 @@ tr:last-child td { border-bottom: none; }
   border-color: #34d399;
 }
 
+.lb-pq-row.is-empty {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  box-shadow: none;
+  opacity: 0.78;
+}
+
+.lb-pq-row.is-empty:hover {
+  transform: none;
+  border-color: #cbd5e1;
+}
+
+.lb-pq-row-av.empty-av {
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+
+.lb-pq-row-gems.empty-gems {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+}
+
 .lb-pq-row-left {
   display: flex;
   align-items: center;

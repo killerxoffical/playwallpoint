@@ -908,14 +908,15 @@ function renderLeaderboardUI(data) {
       buildPodiumCol(p1, 1, 'r1') +
       buildPodiumCol(p3, 3, 'r3');
 
-    // Ranks #4 to #10 ONLY (Strictly >0 Gems — stays empty if nobody has earned yet!)
-    const rest = top10.slice(3, 10);
-    listWrap.innerHTML = rest
-      .map(
-        (p) => `
+    // Always render Ranks #4 to #10: real (>0 Gems) player OR clean Open/Empty slot card!
+    const rowsHtml = [];
+    for (let rankNum = 4; rankNum <= 10; rankNum++) {
+      const p = top10[rankNum - 1] || null;
+      if (p) {
+        rowsHtml.push(`
         <div class="lb-pq-row ${p.isMe ? 'is-me' : ''}">
           <div class="lb-pq-row-left">
-            <span class="lb-pq-rank-badge mono">#${p.rank}</span>
+            <span class="lb-pq-rank-badge mono">#${rankNum}</span>
             <span class="lb-pq-row-av">${renderAvatarInner(p)}</span>
             <div style="min-width:0;">
               <div style="font-weight:800;font-size:0.86rem;color:var(--text);display:flex;align-items:center;gap:6px;">
@@ -926,9 +927,23 @@ function renderLeaderboardUI(data) {
             </div>
           </div>
           <div class="lb-pq-row-gems mono">${fmtGems(p.earnedGems)} Gems</div>
-        </div>`
-      )
-      .join('');
+        </div>`);
+      } else {
+        rowsHtml.push(`
+        <div class="lb-pq-row is-empty">
+          <div class="lb-pq-row-left">
+            <span class="lb-pq-rank-badge mono">#${rankNum}</span>
+            <span class="lb-pq-row-av empty-av">—</span>
+            <div style="min-width:0;">
+              <div style="font-weight:700;font-size:0.84rem;color:var(--text-muted);">Open Spot</div>
+              <div style="font-size:0.7rem;color:#94a3b8;">Earn Gems to claim #${rankNum}</div>
+            </div>
+          </div>
+          <div class="lb-pq-row-gems empty-gems mono">— Gems</div>
+        </div>`);
+      }
+    }
+    listWrap.innerHTML = rowsHtml.join('');
   }
 
   // Show pinned "Your Rank" card at bottom only if user has >0 Gems and is ranked outside Top 10
