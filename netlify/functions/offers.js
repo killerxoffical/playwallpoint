@@ -1,6 +1,7 @@
 'use strict';
 
 const { getRtdbUrl, rtdbRequest, verifyFirebaseIdToken, sanitizeKey } = require('./_firebase');
+const { cacheOfferIconMeta } = require('./_offerIcon');
 
 function normalizeOffer(raw, exchangeRate = 55) {
   if (!raw || typeof raw !== 'object') return null;
@@ -153,6 +154,13 @@ exports.handler = async (event) => {
       : [];
 
     const offers = list.map((o) => normalizeOffer(o, exchangeRate)).filter((o) => o && o.id);
+    if (offers.length) {
+      await Promise.allSettled(
+        offers.slice(0, 30).map((o) =>
+          o.icon ? cacheOfferIconMeta({ offerId: o.id, name: o.name, icon: o.icon }) : Promise.resolve()
+        )
+      ).catch(() => {});
+    }
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

@@ -2,6 +2,7 @@
 
 const crypto = require('crypto');
 const { sanitizeKey, roundGems, rtdbRequest, rtdbTransaction } = require('./_firebase');
+const { resolveOfferIcon } = require('./_offerIcon');
 
 function calculateSha256Hex(data) {
   return crypto.createHash('sha256').update(String(data)).digest('hex');
@@ -28,6 +29,7 @@ function parsePostbackParams(query = {}) {
     userId: pickParam(query, 'user_id', 'userId', 'uid'),
     offerId: pickParam(query, 'offer_id', 'offerId'),
     offerName: pickParam(query, 'offer_name', 'offerName') || 'GaintWall Offer',
+    offerIcon: pickParam(query, 'offer_icon', 'icon', 'image_url', 'image', 'offer_image'),
     eventId: pickParam(query, 'event_id', 'eventId'),
     eventName: pickParam(query, 'event_name', 'eventName'),
     payout: Number(pickParam(query, 'payout') || 0),
@@ -110,6 +112,16 @@ exports.handler = async (event) => {
         });
       }
 
+      let resolvedIcon = '';
+      try {
+        resolvedIcon = await resolveOfferIcon({
+          offerId: p.offerId,
+          offerName: p.offerName,
+          eventName: p.eventName,
+          explicitIcon: p.offerIcon,
+        });
+      } catch {}
+
       await rtdbRequest(`users/${uid}/history/${txKey}`, {
         method: 'PUT',
         body: {
@@ -118,6 +130,7 @@ exports.handler = async (event) => {
           type: 'offer_credit',
           offerId: p.offerId,
           offerName: p.offerName,
+          offerIcon: resolvedIcon || undefined,
           eventId: p.eventId,
           eventName: p.eventName,
           gems: absGems,
@@ -136,6 +149,7 @@ exports.handler = async (event) => {
           uid,
           offerId: p.offerId,
           offerName: p.offerName,
+          offerIcon: resolvedIcon || undefined,
           eventId: p.eventId,
           eventName: p.eventName,
           payoutUsd: Number.isFinite(p.payout) ? p.payout : 0,

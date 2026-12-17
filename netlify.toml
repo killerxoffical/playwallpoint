@@ -16,6 +16,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/offer-icon"
+  to = "/.netlify/functions/offer-icon"
+  status = 200
+
+[[redirects]]
   from = "/api/withdraw"
   to = "/.netlify/functions/withdraw"
   status = 200

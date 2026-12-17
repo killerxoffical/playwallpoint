@@ -68,6 +68,10 @@ const state = {
   wdMethod: 'bkash',
   history: [],
   actFilter: 'all',
+  iconCache: (() => {
+    try { return JSON.parse(localStorage.getItem('pwp_offer_icons_v1') || '{}') || {}; } catch { return {}; }
+  })(),
+  iconInflight: {},
   referralCode: '',
   referralsList: [],
   referralEarnings: [],
@@ -197,6 +201,7 @@ function switchScreen(name) {
     btn.classList.toggle('active', btn.dataset.screen === name);
   });
   refreshIcons();
+  resolveMissingHistoryIcons(filtered);
 }
 
 function renderBalanceAndRates() {
@@ -349,6 +354,7 @@ function renderOffers() {
     });
   });
   refreshIcons();
+  resolveMissingHistoryIcons(filtered);
 }
 
 function openOfferModal(offer) {
@@ -464,8 +470,9 @@ function describeActivityEntry(h) {
     reason = reason || 'Account activity';
   }
 
+  let iconUrl = String(h.offerIcon || h.icon || '').trim();
   let matchedOffer = null;
-  if (Array.isArray(state.offers) && state.offers.length) {
+  if (!iconUrl && Array.isArray(state.offers) && state.offers.length) {
     if (h.offerId) {
       matchedOffer = state.offers.find((o) => String(o.id) === String(h.offerId));
     }
@@ -475,6 +482,18 @@ function describeActivityEntry(h) {
         const on = String(o.name || '').trim().toLowerCase();
         return on && (on === lowTitle || lowTitle.includes(on) || on.includes(lowTitle));
       });
+    }
+    if (matchedOffer && matchedOffer.icon) iconUrl = matchedOffer.icon;
+  }
+
+  const cacheKey = String(h.offerId || title || '').trim().toLowerCase();
+  if (!iconUrl && cacheKey && state.iconCache[cacheKey] && state.iconCache[cacheKey] !== '__none__') {
+    iconUrl = state.iconCache[cacheKey];
+  }
+  if (!iconUrl && title) {
+    const nameKey = title.toLowerCase();
+    if (state.iconCache[nameKey] && state.iconCache[nameKey] !== '__none__') {
+      iconUrl = state.iconCache[nameKey];
     }
   }
 
@@ -486,10 +505,54 @@ function describeActivityEntry(h) {
     typeBadgeCls,
     toneCls,
     iconName,
-    iconUrl: matchedOffer && matchedOffer.icon ? matchedOffer.icon : '',
+    iconUrl,
+    needsIconLookup: !iconUrl && (type === 'offer_credit' || type === 'offer_reversal') && Boolean(title),
+    cacheKey,
     shortRef,
     fullRef: rawTx,
   };
+}
+
+function saveIconCacheLocal() {
+  try {
+    const entries = Object.entries(state.iconCache || {}).slice(-80);
+    localStorage.setItem('pwp_offer_icons_v1', JSON.stringify(Object.fromEntries(entries)));
+  } catch {}
+}
+
+function resolveMissingHistoryIcons(items) {
+  if (!Array.isArray(items) || !items.length) return;
+  const pending = [];
+  items.forEach((h) => {
+    const info = describeActivityEntry(h);
+    if (!info.needsIconLookup) return;
+    const key = info.cacheKey || info.title.toLowerCase();
+    if (!key || state.iconCache[key] || state.iconInflight[key]) return;
+    state.iconInflight[key] = true;
+    pending.push({ key, title: info.title, offerId: String(h.offerId || '').trim() });
+  });
+  if (!pending.length) return;
+
+  pending.slice(0, 8).forEach(async (item) => {
+    try {
+      const qs = new URLSearchParams({ name: item.title });
+      if (item.offerId) qs.set('offerId', item.offerId);
+      const res = await fetch(`/api/offer-icon?${qs.toString()}`);
+      const data = await res.json().catch(() => ({}));
+      if (data && data.icon) {
+        state.iconCache[item.key] = data.icon;
+        if (item.title) state.iconCache[item.title.toLowerCase()] = data.icon;
+        saveIconCacheLocal();
+        renderHistoryAndWithdrawals();
+      } else {
+        state.iconCache[item.key] = '__none__';
+      }
+    } catch {
+      delete state.iconInflight[item.key];
+    } finally {
+      delete state.iconInflight[item.key];
+    }
+  });
 }
 
 function renderHistoryAndWithdrawals() {
@@ -568,6 +631,7 @@ function renderHistoryAndWithdrawals() {
     })
     .join('');
   refreshIcons();
+  resolveMissingHistoryIcons(filtered);
 }
 
 async function fetchOffers() {
@@ -602,6 +666,7 @@ async function fetchOffers() {
   }
   $('wallUidPreview').textContent = uid;
   renderOffers();
+  renderHistoryAndWithdrawals();
 
   // In live Offerwall mode (when no native API offer cards are returned), open the live GaintWall Offerwall directly
   if ((!state.offers || state.offers.length === 0) && wallUrl) {
