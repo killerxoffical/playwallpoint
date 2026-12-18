@@ -1875,8 +1875,8 @@ tr:last-child td { border-bottom: none; }
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
 }
 
 .mob-nav-btn {
@@ -1884,14 +1884,15 @@ tr:last-child td { border-bottom: none; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 4px;
+  gap: 2px;
+  padding: 5px 2px;
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 700;
   border-radius: 10px;
+  white-space: nowrap;
 }
 
 .mob-nav-btn.active { color: var(--green-dark); background: var(--green-soft); }
@@ -2580,37 +2581,87 @@ tr:last-child td { border-bottom: none; }
 /* ============================================================
    PLAYWALLPOINT 100% NATIVE WHITE-LABEL OFFERWALL UI/UX
    ============================================================ */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.app-shell,
+.main-wrap,
+.content-container,
+#scr-earn,
+#scr-progress {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.nav-count-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hide topbar support button on mobile for a clean uncluttered header */
+@media (max-width: 1023px) {
+  .topbar-right .btn-support-tg {
+    display: none !important;
+  }
+}
+
 .pwp-wall-shell {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
-/* Category Navigation Bar */
+/* Category Navigation Bar (Smooth Horizontal Scroll on Mobile & Desktop) */
 .pwp-cat-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 7px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
-  padding: 8px;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  padding: 7px 8px;
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 15px;
   box-shadow: var(--shadow-xs);
   scrollbar-width: none;
 }
 .pwp-cat-bar::-webkit-scrollbar { display: none; }
 
 .pwp-cat-tab {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 14px;
+  gap: 6px;
+  padding: 8px 13px;
   border-radius: 11px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -2988,22 +3039,29 @@ tr:last-child td { border-bottom: none; }
   font-weight: 600;
 }
 
-/* All Offers Grid (Crisp 2-column horizontal cards on desktop, 1-column on mobile) */
+/* All Offers Grid (Strict minmax(0,1fr) so cards NEVER overflow on mobile!) */
 .pwp-offers-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  width: 100%;
+  max-width: 100%;
 }
 @media (min-width: 820px) {
   .pwp-offers-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
 .pwp-offer-row {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 13px 14px;
   background: var(--white);
   border: 1px solid var(--border);
@@ -3421,6 +3479,59 @@ tr:last-child td { border-bottom: none; }
   font-size: 0.71rem;
   font-weight: 800;
 }
+.pwp-om-steps-hint {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: -4px 0 10px;
+  line-height: 1.4;
+}
+
+/* Dedicated Progress Screen */
+.pwp-prog-screen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #eef2ff 0%, #ffffff 55%, #ecfdf5 100%);
+  border: 1px solid #c7d2fe;
+}
+.pwp-prog-screen-title {
+  margin: 0 0 3px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.pwp-prog-screen-sub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.pwp-prog-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.pwp-prog-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 780px) {
+  .pwp-prog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1240px) {
+  .pwp-prog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .pwp-om-steps-list {
   display: flex;
   flex-direction: column;
@@ -3530,19 +3641,120 @@ tr:last-child td { border-bottom: none; }
   box-shadow: 0 10px 22px -8px rgba(0, 200, 117, 0.55);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 12px;
+  }
+  .topbar-inner {
+    gap: 8px;
+  }
+  .page-heading {
+    font-size: 0.96rem;
+  }
+  .wallet-bar {
+    padding: 3px 3px 3px 8px;
+    gap: 6px;
+  }
+  .wallet-val-num {
+    font-size: 0.82rem;
+  }
+  .wallet-val-unit {
+    font-size: 0.68rem;
+  }
+  .wallet-cashout-btn {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+  }
+  .topbar-avatar-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .content-container {
+    padding: 12px 12px 24px;
+  }
+  .dash-stats-ribbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .dash-stat-mini {
+    padding: 10px 10px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+  .dash-stat-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .pwp-cat-tab {
+    padding: 7px 11px;
+    font-size: 0.76rem;
+  }
+  .pwp-featured-section {
+    padding: 12px 12px 14px;
+    border-radius: 16px;
+  }
+  .pwp-sec-title {
+    font-size: 0.86rem;
+    gap: 6px;
+  }
+  .pwp-featured-track {
+    grid-auto-columns: minmax(144px, 154px);
+    gap: 9px;
+  }
+  .pwp-feat-media {
+    height: 92px;
+  }
+  .pwp-feat-body {
+    padding: 8px 9px 10px;
+    gap: 6px;
+  }
+  .pwp-feat-name {
+    font-size: 0.77rem;
+  }
+  .pwp-feat-cta {
+    padding: 6px 8px;
+    font-size: 0.72rem;
+  }
+  .pwp-offers-heading {
+    font-size: 0.98rem;
+  }
+  .pwp-offers-meta {
+    font-size: 0.72rem;
+  }
   .pwp-offer-row {
-    padding: 11px 12px;
-    gap: 10px;
+    padding: 10px 10px;
+    gap: 9px;
+    border-radius: 14px;
   }
   .pwp-offer-thumb {
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+  }
+  .pwp-offer-name {
+    font-size: 0.82rem;
+  }
+  .pwp-multi-pill {
+    font-size: 0.6rem;
+    padding: 1px 6px;
+  }
+  .pwp-offer-desc {
+    font-size: 0.71rem;
+  }
+  .pwp-dev-chip {
+    font-size: 0.62rem;
+    padding: 2px 5px;
   }
   .pwp-reward-btn {
-    padding: 7px 10px;
-    font-size: 0.76rem;
+    padding: 6px 9px;
+    font-size: 0.72rem;
+    border-radius: 10px;
+  }
+  .pwp-taka-hint {
+    font-size: 0.63rem;
+    padding: 1px 6px;
   }
   .pwp-toolbar-controls {
     width: 100%;
@@ -3555,6 +3767,39 @@ tr:last-child td { border-bottom: none; }
   .pwp-filter-select {
     flex: 1;
     min-width: 0;
+    font-size: 0.78rem;
+  }
+  .pwp-prog-kpi-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .pwp-prog-kpi-row .dash-stat-mini {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 9px;
+  }
+  .pwp-prog-screen-head {
+    padding: 14px;
+  }
+  .pwp-prog-screen-title {
+    font-size: 1rem;
+  }
+  .pwp-offer-modal-card {
+    max-height: 92vh;
+    border-radius: 20px;
+  }
+  .pwp-om-head {
+    padding: 14px 16px;
+  }
+  .pwp-om-body {
+    padding: 12px 16px;
+    gap: 11px;
+  }
+  .pwp-om-foot {
+    padding: 12px 16px 15px;
+  }
+  .pwp-om-reward-val {
+    font-size: 1.18rem;
   }
 }
 

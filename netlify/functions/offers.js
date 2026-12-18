@@ -154,12 +154,17 @@ function normalizeOffer(raw, exchangeRate = 60, uid = 'guest') {
   const id = String(raw.offer_id || raw.id || raw.campaign_id || '').trim();
   if (!id) return null;
 
+  const rawDesc = String(
+    raw.description || raw.requirements || raw.instructions || 'Follow the steps carefully to earn Gems automatically.'
+  ).trim();
+  const cleanDesc = /^included\s+countries\s*:/i.test(rawDesc)
+    ? 'Available in your region. Complete the listed milestones to earn Gems automatically.'
+    : rawDesc.replace(/\s*Included\s+Countries\s*:\s*[A-Z]{2}(?:\/[A-Z]{2})+.*/i, '').trim() || 'Follow the steps carefully to earn Gems automatically.';
+
   return {
     id,
     name: String(raw.name || raw.offer_name || raw.title || 'Featured Offer').trim(),
-    description: String(
-      raw.description || raw.requirements || raw.instructions || 'Follow the steps carefully to earn Gems automatically.'
-    ).trim(),
+    description: cleanDesc,
     icon: String(raw.image_url || raw.icon || raw.icon_url || raw.image || raw.thumbnail || '').trim(),
     url: ensureTrackingUid(raw.link || raw.tracking_url || raw.click_url || raw.url || '', uid),
     payoutUsd: Number.isFinite(payout) ? Math.round(payout * 1000) / 1000 : 0,

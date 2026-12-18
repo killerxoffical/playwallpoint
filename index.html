@@ -524,6 +524,11 @@
             <i data-lucide="compass" style="width:18px;height:18px;"></i>
             <span>Earn</span>
           </button>
+          <button type="button" class="nav-item" data-screen="progress">
+            <i data-lucide="activity" style="width:18px;height:18px;"></i>
+            <span>Progress</span>
+            <span id="sidebarProgBadge" class="nav-count-badge hidden">0</span>
+          </button>
           <button type="button" class="nav-item" data-screen="wallet">
             <i data-lucide="wallet" style="width:18px;height:18px;"></i>
             <span>Cashout</span>
@@ -563,15 +568,18 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-left">
-            <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img mobile-brand-badge" style="width:34px;height:34px;" />
+            <img src="/assets/logo.png" alt="PlayWallPoint logo" class="brand-logo-img mobile-brand-badge" style="width:32px;height:32px;" />
             <h1 id="pageTitle" class="page-heading">Earn</h1>
-            <span class="topbar-live-pill">Live Offers</span>
           </div>
 
           <nav class="topbar-center" aria-label="Quick navigation">
             <button type="button" class="topbar-tab active" data-screen="earn">
               <i data-lucide="compass" style="width:15px;height:15px;"></i>
               <span>Earn</span>
+            </button>
+            <button type="button" class="topbar-tab" data-screen="progress">
+              <i data-lucide="activity" style="width:15px;height:15px;"></i>
+              <span>Progress</span>
             </button>
             <button type="button" class="topbar-tab" data-screen="wallet">
               <i data-lucide="wallet" style="width:15px;height:15px;"></i>
@@ -660,56 +668,35 @@
             <!-- Category Navigation Bar -->
             <div class="pwp-cat-bar" id="categoryPills" role="tablist" aria-label="Offer categories">
               <button type="button" class="pwp-cat-tab active" data-cat="all">
-                <i data-lucide="layout-grid" style="width:16px;height:16px;"></i>
+                <i data-lucide="layout-grid" style="width:15px;height:15px;"></i>
                 <span>All</span>
                 <span class="pwp-cat-cnt" data-cnt="all">0</span>
               </button>
-              <button type="button" class="pwp-cat-tab pwp-cat-progress" data-cat="progress">
-                <i data-lucide="activity" style="width:16px;height:16px;"></i>
-                <span>In Progress</span>
-                <span class="pwp-cat-cnt" data-cnt="progress">0</span>
-              </button>
               <button type="button" class="pwp-cat-tab" data-cat="game">
-                <i data-lucide="gamepad-2" style="width:16px;height:16px;"></i>
+                <i data-lucide="gamepad-2" style="width:15px;height:15px;"></i>
                 <span>Games</span>
                 <span class="pwp-cat-cnt" data-cnt="game">0</span>
               </button>
               <button type="button" class="pwp-cat-tab" data-cat="app">
-                <i data-lucide="smartphone" style="width:16px;height:16px;"></i>
+                <i data-lucide="smartphone" style="width:15px;height:15px;"></i>
                 <span>Apps</span>
                 <span class="pwp-cat-cnt" data-cnt="app">0</span>
               </button>
               <button type="button" class="pwp-cat-tab" data-cat="offer">
-                <i data-lucide="globe" style="width:16px;height:16px;"></i>
+                <i data-lucide="globe" style="width:15px;height:15px;"></i>
                 <span>Web Offers</span>
                 <span class="pwp-cat-cnt" data-cnt="offer">0</span>
               </button>
               <button type="button" class="pwp-cat-tab" data-cat="multi">
-                <i data-lucide="layers" style="width:16px;height:16px;"></i>
+                <i data-lucide="layers" style="width:15px;height:15px;"></i>
                 <span>Multi-Step</span>
                 <span class="pwp-cat-cnt" data-cnt="multi">0</span>
               </button>
               <button type="button" class="pwp-cat-tab" data-cat="survey">
-                <i data-lucide="clipboard-list" style="width:16px;height:16px;"></i>
+                <i data-lucide="clipboard-list" style="width:15px;height:15px;"></i>
                 <span>Surveys</span>
                 <span class="pwp-cat-cnt" data-cnt="survey">0</span>
               </button>
-            </div>
-
-            <!-- Active / In-Progress Games & Offers Section (Shown automatically once user starts or unlocks milestones) -->
-            <div id="inProgressSection" class="pwp-progress-section hidden">
-              <div class="section-label-row" style="margin-bottom:12px;">
-                <div class="pwp-sec-title">
-                  <span class="pwp-prog-badge"><i data-lucide="play-circle" style="width:15px;height:15px;"></i></span>
-                  <span>Your Active Offers &amp; Progress</span>
-                  <span id="inProgressCountPill" class="badge badge-indigo">0 Active</span>
-                </div>
-                <div class="pwp-scroll-arrows">
-                  <button id="btnProgPrev" type="button" class="pwp-arrow-btn" aria-label="Scroll left">‹</button>
-                  <button id="btnProgNext" type="button" class="pwp-arrow-btn" aria-label="Scroll right">›</button>
-                </div>
-              </div>
-              <div id="inProgressTrack" class="pwp-progress-track pwp-drag-scroll"></div>
             </div>
 
             <!-- Featured High-Paying Strip -->
@@ -793,6 +780,46 @@
               </button>
             </div>
           </div>
+        </section>
+
+        <!-- SCREEN 1B: PROGRESS (Dedicated Active Games & Milestone Tracking Screen) -->
+        <section id="scr-progress" class="hidden">
+          <div class="pwp-prog-screen-head">
+            <div>
+              <h2 class="pwp-prog-screen-title">My Active Offers &amp; Progress</h2>
+              <p class="pwp-prog-screen-sub">Track every game and offer you started, see unlocked milestones, and continue earning remaining Gems.</p>
+            </div>
+            <button id="btnProgExploreMore" type="button" class="btn btn-green btn-sm">
+              <i data-lucide="compass" style="width:15px;height:15px;"></i>
+              <span>Browse Offers</span>
+            </button>
+          </div>
+
+          <div class="pwp-prog-kpi-row">
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#eef2ff;color:#4f46e5;"><i data-lucide="gamepad-2" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Active Games</div>
+                <div id="progKpiGames" style="font-size:0.98rem;font-weight:800;color:var(--text);">0</div>
+              </div>
+            </div>
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#ecfdf5;color:#059669;"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Milestones Unlocked</div>
+                <div id="progKpiUnlocked" style="font-size:0.98rem;font-weight:800;color:#059669;">0</div>
+              </div>
+            </div>
+            <div class="dash-stat-mini">
+              <span class="dash-stat-ic" style="background:#fefce8;color:#ca8a04;"><i data-lucide="gem" style="width:18px;height:18px;"></i></span>
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Earned So Far</div>
+                <div id="progKpiEarned" style="font-size:0.98rem;font-weight:800;color:var(--text);">0 Gems</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="progressOffersGrid" class="pwp-prog-grid"></div>
         </section>
 
         <!-- SCREEN 2: CASHOUT -->
@@ -1313,23 +1340,27 @@
 
     <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
       <button type="button" class="mob-nav-btn active" data-screen="earn">
-        <i data-lucide="compass" style="width:19px;height:19px;"></i>
+        <i data-lucide="compass" style="width:18px;height:18px;"></i>
         <span>Earn</span>
       </button>
+      <button type="button" class="mob-nav-btn" data-screen="progress">
+        <i data-lucide="activity" style="width:18px;height:18px;"></i>
+        <span>Progress</span>
+      </button>
       <button type="button" class="mob-nav-btn" data-screen="wallet">
-        <i data-lucide="wallet" style="width:19px;height:19px;"></i>
+        <i data-lucide="wallet" style="width:18px;height:18px;"></i>
         <span>Cashout</span>
       </button>
       <button type="button" class="mob-nav-btn" data-screen="referrals">
-        <i data-lucide="users" style="width:19px;height:19px;"></i>
+        <i data-lucide="users" style="width:18px;height:18px;"></i>
         <span>Refer</span>
       </button>
       <button type="button" class="mob-nav-btn" data-screen="activity">
-        <i data-lucide="history" style="width:19px;height:19px;"></i>
+        <i data-lucide="history" style="width:18px;height:18px;"></i>
         <span>Activity</span>
       </button>
       <button type="button" class="mob-nav-btn" data-screen="profile">
-        <i data-lucide="user" style="width:19px;height:19px;"></i>
+        <i data-lucide="user" style="width:18px;height:18px;"></i>
         <span>Profile</span>
       </button>
     </nav>
@@ -1352,15 +1383,12 @@
       </div>
 
       <div class="pwp-om-body">
-        <!-- Total Reward + Yellow Taka Completion Banner -->
+        <!-- Total Reward + Yellow Full-Completion Strip -->
         <div class="pwp-om-reward-card">
           <div class="pwp-om-reward-top">
             <div>
               <div class="pwp-om-reward-lbl">Total Offer Reward</div>
               <div id="omBadge" class="pwp-om-reward-val mono">+0 Gems</div>
-            </div>
-            <div class="pwp-om-taka-pill">
-              <span id="omTakaEquiv" class="mono">৳0.00 Taka</span>
             </div>
           </div>
           <div id="omFullCompleteNote" class="pwp-om-full-note">
@@ -1392,6 +1420,7 @@
             <span>Offer Milestones</span>
             <span id="omStepsCount" class="pwp-om-steps-pill">0 Steps</span>
           </div>
+          <div id="omStepsHint" class="pwp-om-steps-hint">Each milestone credits automatically as you unlock it in-game.</div>
           <div id="omEventsList" class="pwp-om-steps-list"></div>
         </div>
 

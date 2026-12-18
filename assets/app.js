@@ -203,6 +203,7 @@ function switchScreen(name) {
   try { localStorage.setItem('pwp_last_screen', name); } catch {}
   const titles = {
     earn: 'Earn',
+    progress: 'Progress',
     wallet: 'Cashout',
     referrals: 'Referrals',
     activity: 'Activity',
@@ -210,7 +211,7 @@ function switchScreen(name) {
   };
   if ($('pageTitle')) $('pageTitle').textContent = titles[name] || 'PlayWallPoint';
 
-  ['earn', 'wallet', 'referrals', 'activity', 'profile'].forEach((s) => {
+  ['earn', 'progress', 'wallet', 'referrals', 'activity', 'profile'].forEach((s) => {
     const el = $(`scr-${s}`);
     if (el) el.classList.toggle('hidden', s !== name);
   });
@@ -218,6 +219,9 @@ function switchScreen(name) {
   document.querySelectorAll('[data-screen]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.screen === name);
   });
+  if (name === 'progress') {
+    renderProgressScreen();
+  }
   refreshIcons();
 }
 
@@ -564,46 +568,70 @@ function getActiveProgressOffers() {
   });
 }
 
+function formatRegionLabel(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c || c === 'GLOBAL' || c === 'ALL') return 'Global';
+  if (c === 'BD') return '🇧🇩 Bangladesh';
+  try {
+    const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+    const name = dn.of(c);
+    if (name) return name;
+  } catch {}
+  return c;
+}
+
 function updateCategoryCounts() {
   const all = state.offers || [];
-  const activeProg = getActiveProgressOffers();
-  const cats = ['all', 'progress', 'game', 'app', 'offer', 'multi', 'survey'];
+  const cats = ['all', 'game', 'app', 'offer', 'multi', 'survey'];
   cats.forEach((cat) => {
     const el = document.querySelector(`[data-cnt="${cat}"]`);
     if (!el) return;
-    const count = cat === 'all'
-      ? all.length
-      : cat === 'progress'
-      ? activeProg.length
-      : all.filter((o) => matchesCategory(o, cat)).length;
+    const count = cat === 'all' ? all.length : all.filter((o) => matchesCategory(o, cat)).length;
     el.textContent = String(count);
   });
 }
 
-function renderInProgressOffers() {
-  const sec = $('inProgressSection');
-  const track = $('inProgressTrack');
-  const pill = $('inProgressCountPill');
-  if (!sec || !track) return;
-
+function renderProgressScreen() {
   const active = getActiveProgressOffers();
+  const badge = $('sidebarProgBadge');
+  if (badge) {
+    badge.textContent = String(active.length);
+    badge.classList.toggle('hidden', active.length === 0);
+  }
+
+  const totalUnlocked = active.reduce((sum, x) => sum + Number(x.prog.unlockedCount || 0), 0);
+  const totalEarned = Math.round(active.reduce((sum, x) => sum + Number(x.prog.earnedGems || 0), 0) * 100) / 100;
+
+  if ($('progKpiGames')) $('progKpiGames').textContent = String(active.length);
+  if ($('progKpiUnlocked')) $('progKpiUnlocked').textContent = String(totalUnlocked);
+  if ($('progKpiEarned')) $('progKpiEarned').textContent = `${fmtGemsDisplay(totalEarned)} Gems`;
+
+  const grid = $('progressOffersGrid');
+  if (!grid) return;
+
   if (!active.length) {
-    sec.classList.add('hidden');
-    track.innerHTML = '';
+    grid.innerHTML = `
+      <div class="pwp-empty-state" style="grid-column:1/-1;">
+        <div class="pwp-empty-icon"><i data-lucide="gamepad-2" style="width:26px;height:26px;"></i></div>
+        <h3 style="margin:0 0 6px;font-size:1rem;font-weight:800;">No Active Games Yet</h3>
+        <p style="margin:0 0 14px;font-size:0.83rem;color:var(--text-secondary);">Start any game or offer from the Earn tab to track unlocked milestones and remaining steps here.</p>
+        <button id="btnEmptyGoEarn" type="button" class="btn btn-green btn-sm">Browse Games &amp; Offers</button>
+      </div>`;
+    if ($('btnEmptyGoEarn')) {
+      $('btnEmptyGoEarn').addEventListener('click', () => switchScreen('earn'));
+    }
+    refreshIcons();
     return;
   }
 
-  sec.classList.remove('hidden');
-  if (pill) pill.textContent = `${active.length} Active`;
-
-  track.innerHTML = active
+  grid.innerHTML = active
     .map(({ offer, prog }) => {
       const thumbHtml = offer.icon
         ? `<img src="${escapeHtml(offer.icon)}" alt="${escapeHtml(offer.name)}" loading="lazy" onerror="this.style.display='none'" />`
         : `<i data-lucide="gamepad-2" style="width:22px;height:22px;color:#4f46e5;"></i>`;
       const stepSummary = prog.unlockedCount > 0
-        ? `${prog.unlockedCount}/${prog.totalSteps} Unlocked`
-        : 'Started • 0 Unlocked';
+        ? `${prog.unlockedCount} of ${prog.totalSteps} Unlocked (${prog.pct}%)`
+        : `Started • ${prog.totalSteps} ${prog.totalSteps === 1 ? 'Step' : 'Steps'}`;
       const earnedTxt = prog.earnedGems > 0
         ? `+${fmtGemsDisplay(prog.earnedGems)} Gems Earned`
         : `Up to +${fmtGemsCompact(offer.gems)} Gems`;
@@ -622,15 +650,14 @@ function renderInProgressOffers() {
         </div>
         <div class="pwp-prog-card-foot">
           <span>${stepSummary}</span>
-          <span style="color:#4f46e5;">View Steps →</span>
+          <span style="color:#4f46e5;">View Milestones →</span>
         </div>
       </article>`;
     })
     .join('');
 
-  track.querySelectorAll('.pwp-prog-card').forEach((card) => {
+  grid.querySelectorAll('.pwp-prog-card').forEach((card) => {
     const open = () => {
-      if (Date.now() - Number(track.dataset.draggedAt || 0) < 250) return;
       const found = active.find((x) => String(x.offer.id) === card.dataset.progId);
       if (found) openOfferModal(found.offer);
     };
@@ -642,6 +669,7 @@ function renderInProgressOffers() {
       }
     });
   });
+  refreshIcons();
 }
 
 function renderFeaturedOffers() {
@@ -715,18 +743,22 @@ function renderOffers() {
   if (!grid) return;
 
   updateCategoryCounts();
-  renderInProgressOffers();
+  renderProgressScreen();
   renderFeaturedOffers();
 
   const totalLoaded = state.offers.length;
   const totalServer = Number(state.offersMeta?.total || totalLoaded);
   const country = state.offersMeta?.country || '';
+  const regionLabel = formatRegionLabel(country);
+  const plusCount = totalServer > 0 ? `${totalServer}+` : '0';
 
   if ($('dashLiveCountVal')) {
-    $('dashLiveCountVal').textContent = totalServer > 0 ? `${totalServer} Live Offers` : '0 Offers';
+    $('dashLiveCountVal').textContent = totalServer > 0 ? `${plusCount} Offers` : '0 Offers';
   }
   if ($('offersRegionPill')) {
-    $('offersRegionPill').textContent = country ? `${country} • Live` : 'Live';
+    $('offersRegionPill').textContent = totalServer > 0
+      ? `${regionLabel} • ${plusCount}`
+      : regionLabel;
   }
 
   const q = ($('offerSearch')?.value || '').trim().toLowerCase();
@@ -734,20 +766,15 @@ function renderOffers() {
   const dev = state.selectedDevice;
   const sortBy = $('offerSort')?.value || 'high';
 
-  const activeProgList = getActiveProgressOffers();
-  let sourceList = cat === 'progress'
-    ? activeProgList.map((x) => x.offer)
-    : state.offers;
-
-  if (!sourceList.length && cat !== 'progress' && !totalLoaded) {
+  if (!totalLoaded) {
     grid.innerHTML = '';
     if (loadWrap) loadWrap.classList.add('hidden');
-    if (metaEl) metaEl.textContent = state.offersLoading ? 'Loading live offers...' : '0 offers available';
+    if (metaEl) metaEl.textContent = state.offersLoading ? 'Loading offers...' : '0 offers available';
     return;
   }
 
-  let list = sourceList.filter((o) => {
-    if (cat !== 'progress' && !matchesCategory(o, cat)) return false;
+  let list = state.offers.filter((o) => {
+    if (!matchesCategory(o, cat)) return false;
     if (!matchesDevice(o, dev)) return false;
     if (q) {
       const hay = `${o.name} ${o.description} ${(o.categories || []).join(' ')} ${(o.devices || []).join(' ')}`.toLowerCase();
@@ -762,26 +789,17 @@ function renderOffers() {
   else if (sortBy === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
   if (metaEl) {
-    if (cat === 'progress') {
-      metaEl.textContent = `${list.length} active offer${list.length === 1 ? '' : 's'} in progress`;
-    } else {
-      const suffix = totalServer > totalLoaded ? ` (${totalServer} total)` : '';
-      metaEl.textContent = `Showing ${list.length} of ${totalLoaded} loaded${suffix}`;
-    }
+    metaEl.textContent = `${regionLabel} • ${totalServer}+ Offers (${list.length} shown)`;
   }
 
   if (!list.length) {
-    const emptyTitle = cat === 'progress' ? 'No offers in progress yet' : 'No matching offers found';
-    const emptySub = cat === 'progress'
-      ? 'Open any game or offer and tap "Start Offer" to track your unlocked & remaining milestones here.'
-      : `Try switching category, device filter, or clearing your search "${escapeHtml(q || cat)}".`;
     grid.innerHTML = `
       <div class="pwp-empty-state" style="grid-column:1/-1;">
-        <div class="pwp-empty-icon"><i data-lucide="${cat === 'progress' ? 'play-circle' : 'search-x'}" style="width:24px;height:24px;"></i></div>
-        <h3 style="margin:0 0 6px;font-size:0.98rem;font-weight:800;">${emptyTitle}</h3>
-        <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);">${emptySub}</p>
+        <div class="pwp-empty-icon"><i data-lucide="search-x" style="width:24px;height:24px;"></i></div>
+        <h3 style="margin:0 0 6px;font-size:0.98rem;font-weight:800;">No matching offers found</h3>
+        <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);">Try switching category, device filter, or clearing your search "${escapeHtml(q || cat)}".</p>
       </div>`;
-    if (loadWrap) loadWrap.classList.toggle('hidden', cat === 'progress' || !state.offersMeta?.hasMore);
+    if (loadWrap) loadWrap.classList.toggle('hidden', !state.offersMeta?.hasMore);
     refreshIcons();
     return;
   }
@@ -840,8 +858,7 @@ function renderOffers() {
   grid.querySelectorAll('.pwp-offer-row').forEach((card) => {
     const open = () => {
       const id = card.dataset.offerId;
-      const found = state.offers.find((x) => String(x.id) === id)
-        || activeProgList.find((x) => String(x.offer.id) === id)?.offer;
+      const found = state.offers.find((x) => String(x.id) === id);
       if (found) openOfferModal(found);
     };
     card.addEventListener('click', open);
@@ -854,10 +871,10 @@ function renderOffers() {
   });
 
   if (loadWrap) {
-    const hasMore = cat !== 'progress' && Boolean(state.offersMeta?.hasMore);
+    const hasMore = Boolean(state.offersMeta?.hasMore);
     loadWrap.classList.toggle('hidden', !hasMore);
     if (hasMore && loadText) {
-      loadText.textContent = `Loaded ${totalLoaded} of ${totalServer} live offers`;
+      loadText.textContent = `Loaded ${totalLoaded} of ${totalServer}+ offers`;
     }
   }
   refreshIcons();
@@ -872,9 +889,6 @@ function openOfferModal(offer) {
   $('omIcon').src = offer.icon || '/assets/logo.png';
   $('omTitle').textContent = offer.name;
   $('omBadge').textContent = `+${fmtGemsDisplay(offer.gems)} Gems`;
-  if ($('omTakaEquiv')) {
-    $('omTakaEquiv').textContent = `৳${fmtGemsDisplay(totalTaka)} Taka`;
-  }
   if ($('omFullCompleteNote')) {
     const stepPhrase = offer.stepCount > 1 ? 'Complete all steps' : 'Complete this offer';
     $('omFullCompleteNote').innerHTML = `
@@ -935,6 +949,7 @@ function openOfferModal(offer) {
 
   const rowsHtml = [];
 
+  let hasAnyExplicitStepReward = false;
   rawSteps.forEach((ev, idx) => {
     const isStr = typeof ev === 'string';
     const stepTitle = isStr
@@ -943,6 +958,7 @@ function openOfferModal(offer) {
     const stepReward = !isStr && ev
       ? Number(ev.gems ?? ev.payout_local ?? ev.reward ?? (ev.payout ? Number(ev.payout) * 60 : 0))
       : 0;
+    if (Number.isFinite(stepReward) && stepReward > 0) hasAnyExplicitStepReward = true;
     const match = prog.stepMatches.get(idx);
     const isUnlocked = Boolean(match && match.unlocked);
 
@@ -953,8 +969,10 @@ function openOfferModal(offer) {
         : `<span class="pwp-om-step-reward is-unlocked">✓ Unlocked</span>`;
     } else if (Number.isFinite(stepReward) && stepReward > 0) {
       badgeHtml = `<span class="pwp-om-step-reward is-gems">+${fmtGemsDisplay(stepReward)} Gems</span>`;
+    } else if (prog.isStarted) {
+      badgeHtml = `<span class="pwp-om-step-reward is-pending">Locked</span>`;
     } else {
-      badgeHtml = `<span class="pwp-om-step-reward is-pending">Remaining</span>`;
+      badgeHtml = `<span class="pwp-om-step-reward is-pending">Step ${idx + 1}</span>`;
     }
 
     rowsHtml.push(`
@@ -966,6 +984,12 @@ function openOfferModal(offer) {
         ${badgeHtml}
       </div>`);
   });
+
+  if ($('omStepsHint')) {
+    $('omStepsHint').textContent = hasAnyExplicitStepReward
+      ? 'Each milestone credits its listed Gems automatically when unlocked.'
+      : `Rewards credit step-by-step automatically (Complete all for +${fmtGemsDisplay(offer.gems)} Gems total).`;
+  }
 
   // Also display any unlocked history milestones that didn't match rawSteps verbatim
   prog.extraUnlocked.forEach((ex) => {
@@ -2001,12 +2025,15 @@ if ($('omStartBtn')) {
   $('omStartBtn').addEventListener('click', () => {
     if (state.activeModalOffer) {
       markOfferStarted(state.activeModalOffer);
-      showToast('Offer added to In Progress! Complete milestones to earn Gems.', 'success');
+      showToast('Added to Progress tab! Track your milestones there anytime.', 'success');
     }
   });
 }
+if ($('btnProgExploreMore')) {
+  $('btnProgExploreMore').addEventListener('click', () => switchScreen('earn'));
+}
 bindDragScroll($('featuredOffersTrack'), $('btnFeatPrev'), $('btnFeatNext'));
-bindDragScroll($('inProgressTrack'), $('btnProgPrev'), $('btnProgNext'));
+bindDragScroll($('categoryPills'));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('offerModal')) {
@@ -2127,7 +2154,7 @@ try {
     const cg = localStorage.getItem('pwp_cached_gems');
     if (cg && $('topGems')) $('topGems').textContent = cg;
     const lastScr = localStorage.getItem('pwp_last_screen');
-    if (lastScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(lastScr)) {
+    if (lastScr && ['earn', 'progress', 'wallet', 'referrals', 'activity', 'profile'].includes(lastScr)) {
       switchScreen(lastScr);
     } else {
       switchScreen('earn');
@@ -2364,7 +2391,7 @@ onAuthStateChanged(auth, async (user) => {
   $('authView').classList.add('hidden');
   $('appShell').classList.remove('hidden');
   const savedScr = (() => { try { return localStorage.getItem('pwp_last_screen'); } catch { return null; } })();
-  if (savedScr && ['earn', 'wallet', 'referrals', 'activity', 'profile'].includes(savedScr)) {
+  if (savedScr && ['earn', 'progress', 'wallet', 'referrals', 'activity', 'profile'].includes(savedScr)) {
     switchScreen(savedScr);
   } else {
     switchScreen('earn');
