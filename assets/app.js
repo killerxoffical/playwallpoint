@@ -970,9 +970,9 @@ function openOfferModal(offer) {
     } else if (Number.isFinite(stepReward) && stepReward > 0) {
       badgeHtml = `<span class="pwp-om-step-reward is-gems">+${fmtGemsDisplay(stepReward)} Gems</span>`;
     } else if (prog.isStarted) {
-      badgeHtml = `<span class="pwp-om-step-reward is-pending">Locked</span>`;
+      badgeHtml = `<span class="pwp-om-step-reward is-pending">In Progress</span>`;
     } else {
-      badgeHtml = `<span class="pwp-om-step-reward is-pending">Step ${idx + 1}</span>`;
+      badgeHtml = `<span class="pwp-om-step-dot" aria-hidden="true"></span>`;
     }
 
     rowsHtml.push(`

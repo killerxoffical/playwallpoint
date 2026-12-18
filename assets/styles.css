@@ -3268,9 +3268,10 @@ html, body {
   color: var(--text-muted);
 }
 
-/* Upgraded PlayWallPoint Sleek Offer Detail Modal */
+/* Upgraded PlayWallPoint Sleek Offer Detail Modal (Responsive Full-Width Scaling) */
 .pwp-offer-modal-card {
-  max-width: 500px;
+  width: min(94vw, 660px);
+  max-width: 660px;
   padding: 0;
   border-radius: 24px;
   overflow: hidden;
@@ -3535,8 +3536,8 @@ html, body {
 .pwp-om-steps-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
+  gap: 0;
+  max-height: 300px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -3544,31 +3545,38 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 9px 11px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 11px;
-  font-size: 0.8rem;
+  gap: 12px;
+  padding: 11px 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 0;
+  font-size: 0.85rem;
+}
+.pwp-om-step-row:last-child {
+  border-bottom: none;
 }
 .pwp-om-step-row.is-unlocked {
   background: #ecfdf5;
-  border-color: #a7f3d0;
+  border-radius: 10px;
+  border-bottom-color: transparent;
+  margin-bottom: 4px;
+  padding: 10px 10px;
 }
 .pwp-om-step-left {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
   min-width: 0;
 }
 .pwp-om-step-num {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #475569;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.71rem;
+  font-size: 0.74rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -3581,34 +3589,44 @@ html, body {
 }
 .pwp-om-step-title {
   color: var(--text);
-  font-weight: 700;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.38;
 }
 .pwp-om-step-row.is-unlocked .pwp-om-step-title {
   color: #065f46;
+  font-weight: 700;
 }
 .pwp-om-step-reward {
   flex-shrink: 0;
-  padding: 3px 9px;
-  border-radius: 999px;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.71rem;
+  font-size: 0.8rem;
   font-weight: 800;
   white-space: nowrap;
 }
 .pwp-om-step-reward.is-unlocked {
+  padding: 3px 9px;
+  border-radius: 999px;
   background: #059669;
   color: #ffffff;
+  font-size: 0.74rem;
 }
 .pwp-om-step-reward.is-gems {
-  background: #ecfdf5;
   color: #059669;
-  border: 1px solid #a7f3d0;
 }
 .pwp-om-step-reward.is-pending {
-  background: #f1f5f9;
   color: #64748b;
-  border: 1px solid #e2e8f0;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.pwp-om-step-dot {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Red Warning Box */
@@ -3784,9 +3802,17 @@ html, body {
   .pwp-prog-screen-title {
     font-size: 1rem;
   }
+  .modal-backdrop {
+    padding: 10px;
+  }
   .pwp-offer-modal-card {
+    width: 95vw;
+    max-width: 95vw;
     max-height: 92vh;
     border-radius: 20px;
+  }
+  .pwp-om-steps-list {
+    max-height: 250px;
   }
   .pwp-om-head {
     padding: 14px 16px;
