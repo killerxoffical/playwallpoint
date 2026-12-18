@@ -971,8 +971,6 @@ function openOfferModal(offer) {
       badgeHtml = `<span class="pwp-om-step-reward is-gems">+${fmtGemsDisplay(stepReward)} Gems</span>`;
     } else if (prog.isStarted) {
       badgeHtml = `<span class="pwp-om-step-reward is-pending">In Progress</span>`;
-    } else {
-      badgeHtml = `<span class="pwp-om-step-dot" aria-hidden="true"></span>`;
     }
 
     rowsHtml.push(`
@@ -1030,7 +1028,6 @@ function bindDragScroll(trackEl, prevBtn, nextBtn) {
     moved = false;
     startX = e.pageX - trackEl.offsetLeft;
     startScroll = trackEl.scrollLeft;
-    trackEl.classList.add('is-dragging');
   });
 
   const stopDrag = () => {
@@ -1047,11 +1044,16 @@ function bindDragScroll(trackEl, prevBtn, nextBtn) {
 
   trackEl.addEventListener('mousemove', (e) => {
     if (!isDown) return;
-    e.preventDefault();
     const x = e.pageX - trackEl.offsetLeft;
     const walk = (x - startX) * 1.35;
-    if (Math.abs(walk) > 6) moved = true;
-    trackEl.scrollLeft = startScroll - walk;
+    if (!moved && Math.abs(walk) > 6) {
+      moved = true;
+      trackEl.classList.add('is-dragging');
+    }
+    if (moved) {
+      e.preventDefault();
+      trackEl.scrollLeft = startScroll - walk;
+    }
   });
 
   if (prevBtn) {
