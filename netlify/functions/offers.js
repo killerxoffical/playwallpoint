@@ -7,6 +7,37 @@ let _cachedSecrets = null;
 let _cachedSecretsAt = 0;
 const SECRETS_TTL_MS = 5 * 60 * 1000;
 
+let _cachedPlatformCfg = null;
+let _cachedPlatformCfgAt = 0;
+const CFG_TTL_MS = 60 * 1000;
+
+const _offersCache = new Map();
+const OFFERS_CACHE_TTL_MS = 90 * 1000;
+const OFFERS_STALE_TTL_MS = 15 * 60 * 1000;
+const MAX_CACHE_BUCKETS = 40;
+
+function detectDeviceBucket(ua) {
+  const s = String(ua || '').toLowerCase();
+  if (s.includes('android')) return 'android';
+  if (s.includes('iphone') || s.includes('ipad') || s.includes('ipod')) return 'ios';
+  return 'desktop';
+}
+
+function personalizeOffersForUid(offers, uid) {
+  return (offers || []).map((o) => ({
+    ...o,
+    url: ensureTrackingUid(o.url, uid),
+  }));
+}
+
+function writeOffersCache(key, entry) {
+  if (_offersCache.size >= MAX_CACHE_BUCKETS) {
+    const oldestKey = _offersCache.keys().next().value;
+    if (oldestKey) _offersCache.delete(oldestKey);
+  }
+  _offersCache.set(key, entry);
+}
+
 async function loadGaintwallSecrets() {
   const now = Date.now();
   if (_cachedSecrets && now - _cachedSecretsAt < SECRETS_TTL_MS) {
@@ -202,18 +233,29 @@ exports.handler = async (event) => {
   }
 
   try {
-    let cfg = {};
-    try {
-      const cfgRes = await rtdbRequest('settings/platform');
-      if (cfgRes && cfgRes.data && typeof cfgRes.data === 'object') cfg = cfgRes.data;
-    } catch {
+    let cfg = _cachedPlatformCfg || {};
+    const nowMs = Date.now();
+    if (!_cachedPlatformCfg || nowMs - _cachedPlatformCfgAt >= CFG_TTL_MS) {
       try {
-        const pubRes = await fetch(`${getRtdbUrl()}/settings/platform.json`);
-        if (pubRes.ok) {
-          const pubJson = await pubRes.json();
-          if (pubJson && typeof pubJson === 'object') cfg = pubJson;
+        const cfgRes = await rtdbRequest('settings/platform');
+        if (cfgRes && cfgRes.data && typeof cfgRes.data === 'object') {
+          cfg = cfgRes.data;
+          _cachedPlatformCfg = cfg;
+          _cachedPlatformCfgAt = nowMs;
         }
-      } catch {}
+      } catch {
+        try {
+          const pubRes = await fetch(`${getRtdbUrl()}/settings/platform.json`);
+          if (pubRes.ok) {
+            const pubJson = await pubRes.json();
+            if (pubJson && typeof pubJson === 'object') {
+              cfg = pubJson;
+              _cachedPlatformCfg = cfg;
+              _cachedPlatformCfgAt = nowMs;
+            }
+          }
+        } catch {}
+      }
     }
 
     const secrets = await loadGaintwallSecrets();
@@ -252,6 +294,26 @@ exports.handler = async (event) => {
     const h = event.headers || {};
     const clientUa = String(h['user-agent'] || h['User-Agent'] || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36');
     const clientIp = String(h['x-nf-client-connection-ip'] || (h['x-forwarded-for'] || '').split(',')[0] || '').trim();
+    const deviceBucket = detectDeviceBucket(clientUa);
+    const cacheKey = `${country || 'GLOBAL'}|${deviceBucket}|${limit}|${offset}`;
+    const cached = _offersCache.get(cacheKey);
+    const forceFresh = String(q.fresh || '') === '1';
+
+    // Serve fresh 90-second cache to stay safely under Gaintwall's 60 req/min rate limit
+    if (!forceFresh && cached && Date.now() - cached.savedAt < OFFERS_CACHE_TTL_MS) {
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        body: JSON.stringify({
+          ok: true,
+          mode: 'api_offers',
+          configured: true,
+          cached: true,
+          offers: personalizeOffersForUid(cached.offers, uid),
+          meta: cached.meta,
+        }),
+      };
+    }
 
     const urlObj = new URL(endpoint);
     urlObj.searchParams.set('apiKey', apiKey);
@@ -276,6 +338,22 @@ exports.handler = async (event) => {
     });
     const rawJson = await apiRes.json().catch(() => ({}));
     if (!apiRes.ok) {
+      // Graceful stale fallback on rate limit (429) or transient upstream error
+      if (cached && Date.now() - cached.savedAt < OFFERS_STALE_TTL_MS) {
+        return {
+          statusCode: 200,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          body: JSON.stringify({
+            ok: true,
+            mode: 'api_offers',
+            configured: true,
+            cached: true,
+            stale: true,
+            offers: personalizeOffersForUid(cached.offers, uid),
+            meta: cached.meta,
+          }),
+        };
+      }
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -316,6 +394,19 @@ exports.handler = async (event) => {
     const total = Number(rawMeta.total || offers.length);
     const returned = Number(rawMeta.returned || offers.length);
     const hasMore = offset + returned < total;
+    const meta = {
+      total,
+      returned: offers.length,
+      limit,
+      offset,
+      hasMore,
+      country: rawMeta.detected?.country || country || 'GLOBAL',
+      device: rawMeta.detected?.device || deviceBucket,
+    };
+
+    if (offers.length) {
+      writeOffersCache(cacheKey, { offers, meta, savedAt: Date.now() });
+    }
 
     return {
       statusCode: 200,
@@ -324,16 +415,9 @@ exports.handler = async (event) => {
         ok: true,
         mode: 'api_offers',
         configured: true,
+        cached: false,
         offers,
-        meta: {
-          total,
-          returned: offers.length,
-          limit,
-          offset,
-          hasMore,
-          country: rawMeta.detected?.country || country || 'GLOBAL',
-          device: rawMeta.detected?.device || 'web',
-        },
+        meta,
       }),
     };
   } catch (err) {
