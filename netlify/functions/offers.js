@@ -3,7 +3,135 @@
 const { getRtdbUrl, rtdbRequest, verifyFirebaseIdToken, sanitizeKey } = require('./_firebase');
 const { cacheOfferIconMeta } = require('./_offerIcon');
 
-function normalizeOffer(raw, exchangeRate = 55) {
+let _cachedSecrets = null;
+let _cachedSecretsAt = 0;
+const SECRETS_TTL_MS = 5 * 60 * 1000;
+
+async function loadGaintwallSecrets() {
+  const now = Date.now();
+  if (_cachedSecrets && now - _cachedSecretsAt < SECRETS_TTL_MS) {
+    return _cachedSecrets;
+  }
+  try {
+    const res = await rtdbRequest('private_secrets/gaintwall');
+    if (res && res.ok && res.data && typeof res.data === 'object') {
+      _cachedSecrets = res.data;
+      _cachedSecretsAt = now;
+      return _cachedSecrets;
+    }
+  } catch {}
+  return _cachedSecrets || {};
+}
+
+function detectCountry(event) {
+  const q = event.queryStringParameters || {};
+  const qCountry = String(q.country || '').trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(qCountry)) return qCountry;
+
+  const h = event.headers || {};
+  const nfGeo = h['x-nf-geo'] || h['X-Nf-Geo'];
+  if (nfGeo) {
+    try {
+      const parsed = JSON.parse(Buffer.from(String(nfGeo), 'base64').toString('utf8'));
+      const code = String(parsed?.country?.code || '').trim().toUpperCase();
+      if (/^[A-Z]{2}$/.test(code)) return code;
+    } catch {}
+  }
+
+  const hdrCountry = String(h['x-country'] || h['cf-ipcountry'] || h['X-Country'] || '').trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(hdrCountry) && hdrCountry !== 'XX') return hdrCountry;
+  return '';
+}
+
+function normalizePlatforms(raw) {
+  const src = Array.isArray(raw.platforms) && raw.platforms.length
+    ? raw.platforms
+    : Array.isArray(raw.devices) && raw.devices.length
+    ? raw.devices
+    : raw.device || raw.os
+    ? [raw.device || raw.os]
+    : ['all'];
+
+  const set = new Set();
+  for (const item of src) {
+    const v = String(item || '').trim().toLowerCase();
+    if (!v) continue;
+    if (v.includes('android')) set.add('android');
+    else if (v.includes('ios') || v.includes('iphone') || v.includes('ipad')) set.add('ios');
+    else if (v.includes('win') || v.includes('mac') || v.includes('desktop') || v.includes('pc') || v.includes('web')) set.add('desktop');
+    else if (v === 'all' || v.includes('all')) set.add('all');
+    else set.add(v);
+  }
+  return set.size ? Array.from(set) : ['all'];
+}
+
+function classifyCategory(raw, platforms, steps) {
+  const rawCat = String(raw.category || (Array.isArray(raw.categories) ? raw.categories[0] : '') || '').toLowerCase();
+  const hay = `${raw.name || ''} ${raw.description || ''} ${rawCat}`.toLowerCase();
+
+  if (rawCat.includes('survey') || /\bsurvey\b|\bquestionnaire\b|\bopinion\b/.test(hay)) {
+    return 'survey';
+  }
+  const hasMobile = platforms.includes('android') || platforms.includes('ios');
+  const gameHints = /\b(level|stage|puzzle|sort|match|kingdom|merge|slot|casino|bingo|solitaire|farm|city|dragon|hero|battle|war|quest|adventure|idle|tycoon|clash|saga|rush|hop|blast|tile|word|chess|poker|dice|spin|gems|coins|castle|dungeon|zombie|racing|shooter|rpg|mmorpg|play\s+and\s+earn)\b/i;
+  if (rawCat.includes('game') || (hasMobile && gameHints.test(hay))) {
+    return 'game';
+  }
+  if (rawCat.includes('app') || rawCat.includes('install') || hasMobile) {
+    return 'app';
+  }
+  if (steps.length > 1 && gameHints.test(hay)) {
+    return 'game';
+  }
+  return 'offer';
+}
+
+function normalizeSteps(raw) {
+  const list = Array.isArray(raw.steps) && raw.steps.length
+    ? raw.steps
+    : Array.isArray(raw.events) && raw.events.length
+    ? raw.events
+    : [];
+
+  return list
+    .map((item) => {
+      if (typeof item === 'string') {
+        const text = item.trim();
+        return text ? { title: text, gems: null } : null;
+      }
+      if (item && typeof item === 'object') {
+        const title = String(item.name || item.title || item.description || item.event_name || '').trim();
+        const rewardVal = Number(item.payout_local || item.gems || item.reward || item.points || 0);
+        if (!title) return null;
+        return {
+          title,
+          gems: Number.isFinite(rewardVal) && rewardVal > 0 ? Math.round(rewardVal * 100) / 100 : null,
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
+function ensureTrackingUid(rawUrl, uid) {
+  const cleanUrl = String(rawUrl || '').trim();
+  if (!cleanUrl || !uid || uid === 'guest') return cleanUrl;
+  try {
+    const u = new URL(cleanUrl);
+    if (u.searchParams.has('userId')) {
+      u.searchParams.set('userId', uid);
+    } else if (u.searchParams.has('user_id')) {
+      u.searchParams.set('user_id', uid);
+    } else {
+      u.searchParams.set('userId', uid);
+    }
+    return u.toString();
+  } catch {
+    return cleanUrl;
+  }
+}
+
+function normalizeOffer(raw, exchangeRate = 60, uid = 'guest') {
   if (!raw || typeof raw !== 'object') return null;
   const payout = Number(raw.payout || raw.payout_usd || raw.amount_usd || 0);
   const explicitReward = Number(
@@ -12,37 +140,39 @@ function normalizeOffer(raw, exchangeRate = 55) {
   const gems = explicitReward > 0
     ? Math.round(explicitReward * 100) / 100
     : Math.round(payout * exchangeRate * 100) / 100;
-  const cats = Array.isArray(raw.categories) && raw.categories.length
-    ? raw.categories.map((c) => String(c))
-    : raw.category
-    ? [String(raw.category)]
-    : ['Game'];
-  const devices = Array.isArray(raw.platforms) && raw.platforms.length
-    ? raw.platforms.map((d) => String(d))
-    : Array.isArray(raw.devices) && raw.devices.length
-    ? raw.devices.map((d) => String(d))
-    : raw.device || raw.os
-    ? [String(raw.device || raw.os)]
-    : ['All Devices'];
-  const steps = Array.isArray(raw.steps) && raw.steps.length
-    ? raw.steps
-    : Array.isArray(raw.events)
-    ? raw.events
-    : [];
+
+  const devices = normalizePlatforms(raw);
+  const steps = normalizeSteps(raw);
+  const primaryCategory = classifyCategory(raw, devices, steps);
+  const cats = [primaryCategory];
+  if (raw.category) {
+    const rawCat = String(raw.category).trim().toLowerCase();
+    if (rawCat && !cats.includes(rawCat)) cats.push(rawCat);
+  }
+  if (steps.length > 1) cats.push('multi');
+
+  const id = String(raw.offer_id || raw.id || raw.campaign_id || '').trim();
+  if (!id) return null;
 
   return {
-    id: String(raw.offer_id || raw.id || raw.campaign_id || ''),
-    name: String(raw.name || raw.offer_name || raw.title || 'Featured Offer'),
-    description: String(raw.description || raw.requirements || raw.instructions || 'Complete the task steps carefully to earn Gems automatically.'),
-    icon: String(raw.image_url || raw.icon || raw.icon_url || raw.image || raw.thumbnail || ''),
-    url: String(raw.link || raw.tracking_url || raw.click_url || raw.url || ''),
-    payoutUsd: payout,
-    gems,
-    currency: String(raw.currency || 'GEMS'),
+    id,
+    name: String(raw.name || raw.offer_name || raw.title || 'Featured Offer').trim(),
+    description: String(
+      raw.description || raw.requirements || raw.instructions || 'Follow the steps carefully to earn Gems automatically.'
+    ).trim(),
+    icon: String(raw.image_url || raw.icon || raw.icon_url || raw.image || raw.thumbnail || '').trim(),
+    url: ensureTrackingUid(raw.link || raw.tracking_url || raw.click_url || raw.url || '', uid),
+    payoutUsd: Number.isFinite(payout) ? Math.round(payout * 1000) / 1000 : 0,
+    gems: Number.isFinite(gems) ? gems : 0,
+    currency: 'GEMS',
+    primaryCategory,
     categories: cats,
     devices,
     countries: Array.isArray(raw.countries) ? raw.countries : raw.country ? [String(raw.country)] : ['ALL'],
+    steps,
     events: steps,
+    stepCount: steps.length,
+    isMultiStep: steps.length > 1,
   };
 }
 
@@ -81,54 +211,62 @@ exports.handler = async (event) => {
       } catch {}
     }
 
-    const apiKey = String(process.env.GAINTWALL_API_KEY || cfg.gaintwallApiKey || '').trim();
-    const apiSecret = String(process.env.GAINTWALL_API_SECRET || '').trim();
-    const rawPlacement = String(process.env.GAINTWALL_PLACEMENT_ID || cfg.gaintwallPlacementId || '').trim();
-    const placementId = (!rawPlacement || rawPlacement === '7f030b44dd856f4d874d691d38222eca')
-      ? 'eFNYs1xOhH7HtfDN3HOJbcViGcgaxl0H'
-      : rawPlacement;
-    const configuredEndpoint = String(process.env.GAINTWALL_OFFERS_ENDPOINT || cfg.gaintwallOffersEndpoint || '').trim();
-    const exchangeRate = Number(cfg.exchangeRate || 55);
-    const offerwallBaseUrl = String(process.env.GAINTWALL_OFFERWALL_URL || cfg.gaintwallOfferwallUrl || 'https://gaintwall.com/offerwall').trim();
+    const secrets = await loadGaintwallSecrets();
 
-    const activeApiKey = apiKey || placementId;
-    const endpoint = configuredEndpoint || (activeApiKey && apiSecret ? 'https://gaintwall.com/api/v1/offers' : '');
-    const iframeUrl = activeApiKey
-      ? `${offerwallBaseUrl}?apiKey=${encodeURIComponent(activeApiKey)}&userId=${encodeURIComponent(uid)}`
-      : '';
+    const apiKey = String(
+      process.env.GAINTWALL_API_KEY || secrets.apiKey || cfg.gaintwallApiKey || ''
+    ).trim();
+    const apiSecret = String(
+      process.env.GAINTWALL_API_SECRET || secrets.apiSecret || ''
+    ).trim();
+    const configuredEndpoint = String(
+      process.env.GAINTWALL_OFFERS_ENDPOINT || cfg.gaintwallOffersEndpoint || ''
+    ).trim();
+    const exchangeRate = Number(cfg.exchangeRate || 60);
 
-    if (!endpoint || !apiSecret) {
+    const endpoint = configuredEndpoint || (apiKey && apiSecret ? 'https://gaintwall.com/api/v1/offers' : '');
+
+    if (!endpoint || !apiKey || !apiSecret) {
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
         body: JSON.stringify({
-          ok: true,
-          mode: 'iframe_or_pending_api',
-          configured: Boolean(activeApiKey),
+          ok: false,
+          mode: 'unconfigured',
+          configured: false,
           offers: [],
-          iframeUrl,
-          message: 'Set GAINTWALL_API_KEY and GAINTWALL_API_SECRET in Netlify Environment Variables to load live GaintWall API offers.',
+          error: 'Offer catalog is currently being configured. Please check back shortly.',
         }),
       };
     }
 
+    const q = event.queryStringParameters || {};
+    const limit = Math.min(100, Math.max(10, parseInt(q.limit || '100', 10) || 100));
+    const offset = Math.max(0, parseInt(q.offset || '0', 10) || 0);
+    const country = detectCountry(event);
+    const h = event.headers || {};
+    const clientUa = String(h['user-agent'] || h['User-Agent'] || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36');
+    const clientIp = String(h['x-nf-client-connection-ip'] || (h['x-forwarded-for'] || '').split(',')[0] || '').trim();
+
     const urlObj = new URL(endpoint);
-    if (!urlObj.searchParams.has('apiKey') && !urlObj.searchParams.has('api_key') && activeApiKey) {
-      urlObj.searchParams.set('apiKey', activeApiKey);
-    }
-    if (!urlObj.searchParams.has('apiSecret') && !urlObj.searchParams.has('api_secret') && apiSecret) {
-      urlObj.searchParams.set('apiSecret', apiSecret);
-    }
-    if (uid && uid !== 'guest' && !urlObj.searchParams.has('userId')) {
+    urlObj.searchParams.set('apiKey', apiKey);
+    urlObj.searchParams.set('apiSecret', apiSecret);
+    if (uid && uid !== 'guest') {
       urlObj.searchParams.set('userId', uid);
     }
-    if (!urlObj.searchParams.has('limit')) {
-      urlObj.searchParams.set('limit', '50');
+    urlObj.searchParams.set('limit', String(limit));
+    urlObj.searchParams.set('offset', String(offset));
+    if (country) {
+      urlObj.searchParams.set('country', country);
+    }
+    if (clientIp && !urlObj.searchParams.has('ip')) {
+      urlObj.searchParams.set('ip', clientIp);
     }
 
     const apiRes = await fetch(urlObj.toString(), {
       headers: {
-        'Accept': 'application/json',
+        Accept: 'application/json',
+        'User-Agent': clientUa,
       },
     });
     const rawJson = await apiRes.json().catch(() => ({}));
@@ -139,28 +277,41 @@ exports.handler = async (event) => {
         body: JSON.stringify({
           ok: false,
           offers: [],
-          iframeUrl,
-          error: rawJson.message || rawJson.error || `GaintWall API returned HTTP ${apiRes.status}`,
+          error: rawJson.message || rawJson.error || `Offer feed returned HTTP ${apiRes.status}`,
         }),
       };
     }
 
     const list = Array.isArray(rawJson)
       ? rawJson
-      : Array.isArray(rawJson.offers)
-      ? rawJson.offers
       : Array.isArray(rawJson.data)
       ? rawJson.data
+      : Array.isArray(rawJson.offers)
+      ? rawJson.offers
       : [];
 
-    const offers = list.map((o) => normalizeOffer(o, exchangeRate)).filter((o) => o && o.id);
-    if (offers.length) {
-      await Promise.allSettled(
-        offers.slice(0, 30).map((o) =>
-          o.icon ? cacheOfferIconMeta({ offerId: o.id, name: o.name, icon: o.icon }) : Promise.resolve()
-        )
-      ).catch(() => {});
+    const offers = list
+      .map((o) => normalizeOffer(o, exchangeRate, uid))
+      .filter((o) => o && o.id && o.url);
+
+    // Quick bounded background icon cache for first batch so Activity History shows real game logos
+    if (offers.length && offset === 0) {
+      const iconBatch = offers.filter((o) => o.icon).slice(0, 40);
+      if (iconBatch.length) {
+        await Promise.race([
+          Promise.allSettled(
+            iconBatch.map((o) => cacheOfferIconMeta({ offerId: o.id, name: o.name, icon: o.icon }))
+          ),
+          new Promise((resolve) => setTimeout(resolve, 1200)),
+        ]).catch(() => {});
+      }
     }
+
+    const rawMeta = rawJson.meta && typeof rawJson.meta === 'object' ? rawJson.meta : {};
+    const total = Number(rawMeta.total || offers.length);
+    const returned = Number(rawMeta.returned || offers.length);
+    const hasMore = offset + returned < total;
+
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -169,7 +320,15 @@ exports.handler = async (event) => {
         mode: 'api_offers',
         configured: true,
         offers,
-        iframeUrl,
+        meta: {
+          total,
+          returned: offers.length,
+          limit,
+          offset,
+          hasMore,
+          country: rawMeta.detected?.country || country || 'GLOBAL',
+          device: rawMeta.detected?.device || 'web',
+        },
       }),
     };
   } catch (err) {
@@ -177,7 +336,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 500,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ok: false, error: 'Failed to load offers' }),
+      body: JSON.stringify({ ok: false, error: 'Failed to load live offers' }),
     };
   }
 };

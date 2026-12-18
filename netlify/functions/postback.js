@@ -4,6 +4,38 @@ const crypto = require('crypto');
 const { sanitizeKey, roundGems, rtdbRequest, rtdbTransaction } = require('./_firebase');
 const { resolveOfferIcon } = require('./_offerIcon');
 
+let _cachedSecrets = null;
+let _cachedSecretsAt = 0;
+const SECRETS_TTL_MS = 5 * 60 * 1000;
+
+async function getValidPostbackSecrets() {
+  const list = [];
+  const envPrimary = String(process.env.GAINTWALL_POSTBACK_SECRET || '').trim();
+  const envLegacy = String(process.env.GAINTWALL_LEGACY_POSTBACK_SECRET || '').trim();
+  if (envPrimary) list.push(envPrimary);
+  if (envLegacy && !list.includes(envLegacy)) list.push(envLegacy);
+
+  const now = Date.now();
+  if (!_cachedSecrets || now - _cachedSecretsAt >= SECRETS_TTL_MS) {
+    try {
+      const res = await rtdbRequest('private_secrets/gaintwall');
+      if (res && res.ok && res.data && typeof res.data === 'object') {
+        _cachedSecrets = res.data;
+        _cachedSecretsAt = now;
+      }
+    } catch {}
+  }
+
+  if (_cachedSecrets) {
+    const dbPrimary = String(_cachedSecrets.postbackSecret || '').trim();
+    const dbLegacy = String(_cachedSecrets.legacyPostbackSecret || '').trim();
+    if (dbPrimary && !list.includes(dbPrimary)) list.push(dbPrimary);
+    if (dbLegacy && !list.includes(dbLegacy)) list.push(dbLegacy);
+  }
+
+  return list;
+}
+
 function calculateSha256Hex(data) {
   return crypto.createHash('sha256').update(String(data)).digest('hex');
 }
@@ -28,7 +60,7 @@ function parsePostbackParams(query = {}) {
   return {
     userId: pickParam(query, 'user_id', 'userId', 'uid'),
     offerId: pickParam(query, 'offer_id', 'offerId'),
-    offerName: pickParam(query, 'offer_name', 'offerName') || 'GaintWall Offer',
+    offerName: pickParam(query, 'offer_name', 'offerName') || 'PlayWallPoint Offer',
     offerIcon: pickParam(query, 'offer_icon', 'icon', 'image_url', 'image', 'offer_image'),
     eventId: pickParam(query, 'event_id', 'eventId'),
     eventName: pickParam(query, 'event_name', 'eventName'),
@@ -71,14 +103,16 @@ exports.handler = async (event) => {
     return { statusCode: 400, body: 'Missing required parameters' };
   }
 
-  const secret = String(process.env.GAINTWALL_POSTBACK_SECRET || '').trim();
-  if (!secret) {
+  const validSecrets = await getValidPostbackSecrets();
+  if (!validSecrets.length) {
     console.error('[Postback] GAINTWALL_POSTBACK_SECRET is not configured');
     return { statusCode: 500, body: 'Server not configured' };
   }
 
-  const expectedHash = buildExpectedHash(p.userId, p.offerId, p.txId, secret);
-  if (!timingSafeHexEqual(p.hash, expectedHash)) {
+  const hashMatched = validSecrets.some((sec) =>
+    timingSafeHexEqual(p.hash, buildExpectedHash(p.userId, p.offerId, p.txId, sec))
+  );
+  if (!hashMatched) {
     console.warn('[Postback] Hash mismatch for tx:', p.txId, 'user:', p.userId);
     return { statusCode: 400, body: 'Unauthorized' };
   }

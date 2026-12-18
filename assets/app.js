@@ -63,8 +63,10 @@ const state = {
     notice: '',
   },
   offers: [],
-  iframeUrl: '',
+  offersMeta: { total: 0, offset: 0, limit: 100, hasMore: false, country: '' },
+  offersLoading: false,
   selectedCat: 'all',
+  selectedDevice: 'all',
   wdMethod: 'bkash',
   history: [],
   actFilter: 'all',
@@ -165,6 +167,21 @@ function showToast(msg, type = 'info') {
 function fmtGems(n) {
   const num = Number(n) || 0;
   return Number.isInteger(num) ? String(num) : num.toFixed(2);
+}
+
+function fmtGemsDisplay(n) {
+  const num = Number(n) || 0;
+  return num.toLocaleString('en-US', {
+    minimumFractionDigits: Number.isInteger(num) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function fmtGemsCompact(n) {
+  const num = Number(n) || 0;
+  if (num >= 100000) return `${(num / 1000).toFixed(1)}K`;
+  if (num >= 10000) return `${(num / 1000).toFixed(2).replace(/\.00$/, '')}K`;
+  return fmtGemsDisplay(num);
 }
 
 function fmtDate(ms) {
@@ -286,28 +303,148 @@ function syncSupportLinks() {
   });
 }
 
-function renderOffers() {
-  const wrap = $('liveOffersWrap');
-  const grid = $('offersGrid');
-  if (!state.offers || state.offers.length === 0) {
-    if (wrap) wrap.classList.add('hidden');
-    if (grid) grid.innerHTML = '';
+function formatDeviceBadge(dev) {
+  const d = String(dev || '').toLowerCase();
+  if (d === 'android') return { label: 'Android', icon: 'smartphone' };
+  if (d === 'ios') return { label: 'iOS', icon: 'apple' };
+  if (d === 'desktop' || d === 'windows' || d === 'web') return { label: 'Desktop', icon: 'monitor' };
+  return { label: 'All Devices', icon: 'globe' };
+}
+
+function formatCategoryBadge(cat) {
+  const c = String(cat || 'offer').toLowerCase();
+  if (c === 'game') return { label: 'Game', cls: 'cat-game' };
+  if (c === 'app') return { label: 'App', cls: 'cat-app' };
+  if (c === 'survey') return { label: 'Survey', cls: 'cat-survey' };
+  return { label: 'Web Offer', cls: '' };
+}
+
+function matchesCategory(o, cat) {
+  if (!cat || cat === 'all') return true;
+  if (cat === 'multi') return Boolean(o.isMultiStep || (Array.isArray(o.steps) && o.steps.length > 1));
+  if (o.primaryCategory === cat) return true;
+  const joined = `${(o.categories || []).join(' ')}`.toLowerCase();
+  return joined.includes(cat);
+}
+
+function matchesDevice(o, dev) {
+  if (!dev || dev === 'all') return true;
+  const list = Array.isArray(o.devices) ? o.devices.map((x) => String(x).toLowerCase()) : ['all'];
+  if (list.includes('all')) return true;
+  return list.includes(dev);
+}
+
+function updateCategoryCounts() {
+  const all = state.offers || [];
+  const cats = ['all', 'game', 'app', 'offer', 'multi', 'survey'];
+  cats.forEach((cat) => {
+    const el = document.querySelector(`[data-cnt="${cat}"]`);
+    if (!el) return;
+    const count = cat === 'all' ? all.length : all.filter((o) => matchesCategory(o, cat)).length;
+    el.textContent = String(count);
+  });
+}
+
+function renderFeaturedOffers() {
+  const sec = $('featuredOffersSection');
+  const track = $('featuredOffersTrack');
+  if (!sec || !track) return;
+
+  const list = (state.offers || [])
+    .filter((o) => o && o.gems > 0)
+    .slice()
+    .sort((a, b) => {
+      const aScore = (a.icon ? 100000 : 0) + (a.primaryCategory === 'game' ? 2000 : 0) + (a.isMultiStep ? 1500 : 0) + Math.min(a.gems || 0, 5000);
+      const bScore = (b.icon ? 100000 : 0) + (b.primaryCategory === 'game' ? 2000 : 0) + (b.isMultiStep ? 1500 : 0) + Math.min(b.gems || 0, 5000);
+      return bScore - aScore || (b.gems || 0) - (a.gems || 0);
+    })
+    .slice(0, 12);
+
+  if (!list.length) {
+    sec.classList.add('hidden');
+    track.innerHTML = '';
     return;
   }
-  if (wrap) wrap.classList.remove('hidden');
 
-  const q = ($('offerSearch').value || '').trim().toLowerCase();
+  sec.classList.remove('hidden');
+  track.innerHTML = list
+    .map((o, idx) => {
+      const thumbHtml = o.icon
+        ? `<img src="${escapeHtml(o.icon)}" alt="${escapeHtml(o.name)}" loading="lazy" onerror="this.style.display='none'" />`
+        : `<i data-lucide="gamepad-2" style="width:32px;height:32px;color:#4f46e5;"></i>`;
+      const stepTag = o.stepCount > 1
+        ? `<span class="pwp-feat-multi">${o.stepCount} Steps</span>`
+        : '';
+      const hotTag = idx < 4 ? `<span class="pwp-feat-hot">HOT</span>` : '';
+
+      return `
+      <article class="pwp-feat-card" data-offer-id="${escapeHtml(o.id)}" role="button" tabindex="0">
+        <div class="pwp-feat-media">
+          ${hotTag}
+          ${thumbHtml}
+          ${stepTag}
+        </div>
+        <div class="pwp-feat-body">
+          <div class="pwp-feat-name" title="${escapeHtml(o.name)}">${escapeHtml(o.name)}</div>
+          <div class="pwp-feat-cta">+${fmtGemsCompact(o.gems)} Gems</div>
+        </div>
+      </article>`;
+    })
+    .join('');
+
+  track.querySelectorAll('.pwp-feat-card').forEach((card) => {
+    const open = () => {
+      const found = state.offers.find((x) => x.id === card.dataset.offerId);
+      if (found) openOfferModal(found);
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+    });
+  });
+}
+
+function renderOffers() {
+  const grid = $('offersGrid');
+  const metaEl = $('offersCountMeta');
+  const loadWrap = $('offersLoadMoreWrap');
+  const loadText = $('offersLoadMoreText');
+  if (!grid) return;
+
+  updateCategoryCounts();
+  renderFeaturedOffers();
+
+  const totalLoaded = state.offers.length;
+  const totalServer = Number(state.offersMeta?.total || totalLoaded);
+  const country = state.offersMeta?.country || '';
+
+  if ($('dashLiveCountVal')) {
+    $('dashLiveCountVal').textContent = totalServer > 0 ? `${totalServer} Live Offers` : '0 Offers';
+  }
+  if ($('offersRegionPill')) {
+    $('offersRegionPill').textContent = country ? `${country} • Live` : 'Live';
+  }
+
+  if (!totalLoaded) {
+    grid.innerHTML = '';
+    if (loadWrap) loadWrap.classList.add('hidden');
+    if (metaEl) metaEl.textContent = state.offersLoading ? 'Loading live offers...' : '0 offers available';
+    return;
+  }
+
+  const q = ($('offerSearch')?.value || '').trim().toLowerCase();
   const cat = state.selectedCat;
-  const sortBy = $('offerSort').value;
+  const dev = state.selectedDevice;
+  const sortBy = $('offerSort')?.value || 'high';
 
   let list = state.offers.filter((o) => {
-    if (cat !== 'all') {
-      const joined = `${(o.categories || []).join(' ')} ${o.name || ''}`.toLowerCase();
-      if (cat === 'signup' && !joined.includes('sign')) return false;
-      if (cat !== 'signup' && !joined.includes(cat)) return false;
-    }
+    if (!matchesCategory(o, cat)) return false;
+    if (!matchesDevice(o, dev)) return false;
     if (q) {
-      const hay = `${o.name} ${o.description} ${(o.categories || []).join(' ')}`.toLowerCase();
+      const hay = `${o.name} ${o.description} ${(o.categories || []).join(' ')} ${(o.devices || []).join(' ')}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -315,83 +452,155 @@ function renderOffers() {
 
   if (sortBy === 'high') list.sort((a, b) => (b.gems || 0) - (a.gems || 0));
   else if (sortBy === 'low') list.sort((a, b) => (a.gems || 0) - (b.gems || 0));
+  else if (sortBy === 'steps') list.sort((a, b) => (b.stepCount || 0) - (a.stepCount || 0) || (b.gems || 0) - (a.gems || 0));
   else if (sortBy === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
+  if (metaEl) {
+    const suffix = totalServer > totalLoaded ? ` (${totalServer} total)` : '';
+    metaEl.textContent = `Showing ${list.length} of ${totalLoaded} loaded${suffix}`;
+  }
+
   if (!list.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);background:var(--surface);border:1px solid var(--border);border-radius:14px;">No live offers match "${escapeHtml(q || cat)}".</div>`;
+    grid.innerHTML = `
+      <div class="pwp-empty-state" style="grid-column:1/-1;">
+        <div class="pwp-empty-icon"><i data-lucide="search-x" style="width:24px;height:24px;"></i></div>
+        <h3 style="margin:0 0 6px;font-size:0.98rem;font-weight:800;">No matching offers found</h3>
+        <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);">Try switching category, device filter, or clearing your search "${escapeHtml(q || cat)}".</p>
+      </div>`;
+    if (loadWrap) loadWrap.classList.toggle('hidden', !state.offersMeta?.hasMore);
+    refreshIcons();
     return;
   }
 
+  const bdtRate = Number(state.payoutCfg.gemToBdt || 1);
+
   grid.innerHTML = list
     .map((o) => {
-      const catLabel = (o.categories && o.categories[0]) || 'Task';
+      const catInfo = formatCategoryBadge(o.primaryCategory);
+      const devList = (Array.isArray(o.devices) && o.devices.length ? o.devices : ['all']).slice(0, 3);
+      const devHtml = devList
+        .map((d) => {
+          const di = formatDeviceBadge(d);
+          return `<span class="pwp-dev-chip">${escapeHtml(di.label)}</span>`;
+        })
+        .join('');
+      const multiPill = o.stepCount > 1
+        ? `<span class="pwp-multi-pill">${o.stepCount} Steps</span>`
+        : '';
       const thumbHtml = o.icon
         ? `<img src="${escapeHtml(o.icon)}" alt="${escapeHtml(o.name)}" loading="lazy" onerror="this.style.display='none'" />`
-        : `<div style="width:100%;height:100%;background:#eef2ff;display:flex;align-items:center;justify-content:center;">
-             <i data-lucide="sparkles" style="width:30px;height:30px;color:#4f46e5;"></i>
-           </div>`;
+        : `<i data-lucide="sparkles" style="width:24px;height:24px;color:#4f46e5;"></i>`;
+      const takaVal = fmtGemsCompact((o.gems || 0) * bdtRate);
 
       return `
-      <article class="oc-offer-card" data-offer-id="${escapeHtml(o.id)}" role="button" tabindex="0">
-        <div class="oc-offer-thumb">${thumbHtml}</div>
-        <div class="oc-offer-body">
-          <h3 class="oc-offer-title">${escapeHtml(o.name)}</h3>
-          <p class="oc-offer-sub">${escapeHtml(o.description)}</p>
-          <div class="oc-offer-bottom">
-            <span class="oc-cat-tag">${escapeHtml(catLabel)}</span>
-            <span class="reward-chip mono">+${fmtGems(o.gems)}</span>
+      <article class="pwp-offer-row" data-offer-id="${escapeHtml(o.id)}" role="button" tabindex="0">
+        <div class="pwp-offer-thumb">${thumbHtml}</div>
+        <div class="pwp-offer-info">
+          <div class="pwp-offer-title-line">
+            <h3 class="pwp-offer-name" title="${escapeHtml(o.name)}">${escapeHtml(o.name)}</h3>
+            ${multiPill}
           </div>
+          <p class="pwp-offer-desc">${escapeHtml(o.description)}</p>
+          <div class="pwp-offer-tags">
+            <span class="pwp-dev-chip ${catInfo.cls}">${escapeHtml(catInfo.label)}</span>
+            ${devHtml}
+          </div>
+        </div>
+        <div class="pwp-offer-reward-col">
+          <span class="pwp-reward-btn">+${fmtGemsCompact(o.gems)} Gems</span>
+          <span class="pwp-taka-hint mono">≈ ৳${takaVal}</span>
         </div>
       </article>`;
     })
     .join('');
 
-  grid.querySelectorAll('.oc-offer-card').forEach((card) => {
-    card.addEventListener('click', () => {
+  grid.querySelectorAll('.pwp-offer-row').forEach((card) => {
+    const open = () => {
       const found = state.offers.find((x) => x.id === card.dataset.offerId);
       if (found) openOfferModal(found);
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
     });
   });
+
+  if (loadWrap) {
+    const hasMore = Boolean(state.offersMeta?.hasMore);
+    loadWrap.classList.toggle('hidden', !hasMore);
+    if (hasMore && loadText) {
+      loadText.textContent = `Loaded ${totalLoaded} of ${totalServer} live offers`;
+    }
+  }
   refreshIcons();
 }
 
 function openOfferModal(offer) {
+  const bdtRate = Number(state.payoutCfg.gemToBdt || 1);
   $('omIcon').src = offer.icon || '/assets/logo.png';
   $('omTitle').textContent = offer.name;
-  $('omBadge').textContent = `+${fmtGems(offer.gems)} Gems`;
+  $('omBadge').textContent = `+${fmtGemsDisplay(offer.gems)} Gems`;
+  if ($('omTakaEquiv')) {
+    $('omTakaEquiv').textContent = `≈ ৳${fmtGemsDisplay((offer.gems || 0) * bdtRate)} Taka`;
+  }
   $('omDesc').textContent = offer.description || 'Complete all offer steps carefully to receive automatic postback credit.';
-  $('omStartBtn').href = offer.url || state.iframeUrl || '#';
+  $('omStartBtn').href = offer.url || '#';
+  if ($('omStartBtnLabel')) {
+    $('omStartBtnLabel').textContent = `Start Offer & Earn +${fmtGemsCompact(offer.gems)} Gems`;
+  }
+
+  const pillsEl = $('omMetaPills');
+  if (pillsEl) {
+    const catInfo = formatCategoryBadge(offer.primaryCategory);
+    const devPills = (Array.isArray(offer.devices) && offer.devices.length ? offer.devices : ['all'])
+      .map((d) => `<span class="pwp-dev-chip">${escapeHtml(formatDeviceBadge(d).label)}</span>`)
+      .join('');
+    pillsEl.innerHTML = `<span class="pwp-dev-chip ${catInfo.cls}">${escapeHtml(catInfo.label)}</span>${devPills}`;
+  }
 
   const evWrap = $('omEventsWrap');
   const evList = $('omEventsList');
-  if (Array.isArray(offer.events) && offer.events.length) {
+  const rawSteps = Array.isArray(offer.steps) && offer.steps.length
+    ? offer.steps
+    : Array.isArray(offer.events)
+    ? offer.events
+    : [];
+
+  if (rawSteps.length) {
     evWrap.classList.remove('hidden');
-    evList.innerHTML = offer.events
-      .map(
-        (ev) => {
-          const stepTitle = ev.name || ev.title || ev.event_name || ev.description || 'Milestone';
-          const stepReward = ev.payout_local ?? ev.reward ?? ev.gems ?? (ev.payout ? Number(ev.payout) * 55 : 0);
-          return `<div style="display:flex;justify-content:space-between;gap:10px;">
-            <span>${escapeHtml(stepTitle)}</span>
-            <strong class="mono" style="color:var(--emerald);white-space:nowrap;">+${fmtGems(stepReward)} Gems</strong>
-          </div>`;
-        }
-      )
+    if ($('omStepsCount')) {
+      $('omStepsCount').textContent = `${rawSteps.length} ${rawSteps.length === 1 ? 'Step' : 'Steps'}`;
+    }
+    evList.innerHTML = rawSteps
+      .map((ev, idx) => {
+        const isStr = typeof ev === 'string';
+        const stepTitle = isStr
+          ? ev.trim()
+          : String(ev.title || ev.name || ev.event_name || ev.description || `Step ${idx + 1}`).trim();
+        const stepReward = !isStr && ev
+          ? Number(ev.gems ?? ev.payout_local ?? ev.reward ?? (ev.payout ? Number(ev.payout) * 60 : 0))
+          : 0;
+        const rewardHtml = Number.isFinite(stepReward) && stepReward > 0
+          ? `<span class="pwp-om-step-reward">+${fmtGemsDisplay(stepReward)} Gems</span>`
+          : `<span class="pwp-om-step-reward" style="background:#eef2ff;color:#4f46e5;">Milestone</span>`;
+
+        return `<div class="pwp-om-step-row">
+          <div class="pwp-om-step-left">
+            <span class="pwp-om-step-num">${idx + 1}</span>
+            <span class="pwp-om-step-title">${escapeHtml(stepTitle)}</span>
+          </div>
+          ${rewardHtml}
+        </div>`;
+      })
       .join('');
   } else {
     evWrap.classList.add('hidden');
   }
   $('offerModal').classList.remove('hidden');
-}
-
-function openWallView() {
-  $('earnCatalogView').classList.add('hidden');
-  $('offerwallFramePanel').classList.remove('hidden');
-}
-
-function closeWallView() {
-  $('offerwallFramePanel').classList.add('hidden');
-  $('earnCatalogView').classList.remove('hidden');
+  refreshIcons();
 }
 
 function describeActivityEntry(h) {
@@ -632,43 +841,101 @@ function renderHistoryAndWithdrawals() {
   resolveMissingHistoryIcons(filtered);
 }
 
-async function fetchOffers() {
-  if (!state.user) return;
+async function fetchOffers({ append = false } = {}) {
+  if (!state.user || state.offersLoading) return;
+  state.offersLoading = true;
+
+  const skel = $('offersSkeleton');
+  const errBox = $('offersErrorBox');
+  const loadBtn = $('btnLoadMoreOffers');
+  const limit = 100;
+  const nextOffset = append ? state.offers.length : 0;
+
+  if (!append) {
+    if (errBox) errBox.classList.add('hidden');
+    if (skel) skel.classList.remove('hidden');
+    if ($('offersGrid')) $('offersGrid').innerHTML = '';
+    if ($('offersLoadMoreWrap')) $('offersLoadMoreWrap').classList.add('hidden');
+    if ($('offersCountMeta')) $('offersCountMeta').textContent = 'Syncing live offers...';
+  } else if (loadBtn) {
+    loadBtn.disabled = true;
+    loadBtn.innerHTML = '<i data-lucide="refresh-cw" class="spin" style="width:15px;height:15px;"></i><span>Loading more...</span>';
+    refreshIcons();
+  }
+
   try {
     const token = await state.user.getIdToken();
-    const res = await fetch('/api/offers', {
+    const res = await fetch(`/api/offers?limit=${limit}&offset=${nextOffset}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
-    const data = await res.json();
-    state.offers = Array.isArray(data.offers) ? data.offers : [];
-    state.iframeUrl = data.iframeUrl || '';
-  } catch {
-    state.offers = [];
-  }
-
-  const uid = state.user.uid;
-  const rawKey = state.platformCfg.gaintwallApiKey || state.platformCfg.gaintwallPlacementId || '';
-  const fallbackKey = (!rawKey || rawKey === '7f030b44dd856f4d874d691d38222eca')
-    ? 'eFNYs1xOhH7HtfDN3HOJbcViGcgaxl0H'
-    : rawKey;
-  const baseUrl = state.platformCfg.gaintwallOfferwallUrl || 'https://gaintwall.com/offerwall';
-  const wallUrl = state.iframeUrl || (fallbackKey ? `${baseUrl}?apiKey=${encodeURIComponent(fallbackKey)}&userId=${encodeURIComponent(uid)}` : '');
-  state.iframeUrl = wallUrl;
-
-  if (wallUrl) {
-    $('btnExternalWallLink').href = wallUrl;
-    if ($('gaintwallIframe').src !== wallUrl) {
-      $('gaintwallIframe').src = wallUrl;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Could not reach offer feed');
     }
-  }
-  $('wallUidPreview').textContent = uid;
-  renderOffers();
-  renderHistoryAndWithdrawals();
 
-  // In live Offerwall mode (when no native API offer cards are returned), open the live GaintWall Offerwall directly
-  if ((!state.offers || state.offers.length === 0) && wallUrl) {
-    openWallView();
+    const incoming = Array.isArray(data.offers) ? data.offers : [];
+    if (append) {
+      const seen = new Set(state.offers.map((x) => x.id));
+      incoming.forEach((item) => {
+        if (item && item.id && !seen.has(item.id)) {
+          seen.add(item.id);
+          state.offers.push(item);
+        }
+      });
+    } else {
+      state.offers = incoming;
+    }
+
+    // Cache offer icons locally so Activity History resolves real game logos immediately
+    let cacheDirty = false;
+    incoming.forEach((o) => {
+      if (o && o.icon) {
+        const idKey = String(o.id || '').toLowerCase();
+        const nameKey = String(o.name || '').trim().toLowerCase();
+        if (idKey && !state.iconCache[idKey]) {
+          state.iconCache[idKey] = o.icon;
+          cacheDirty = true;
+        }
+        if (nameKey && !state.iconCache[nameKey]) {
+          state.iconCache[nameKey] = o.icon;
+          cacheDirty = true;
+        }
+      }
+    });
+    if (cacheDirty) saveIconCacheLocal();
+
+    state.offersMeta = {
+      total: Number(data.meta?.total || state.offers.length),
+      offset: nextOffset,
+      limit,
+      hasMore: Boolean(data.meta?.hasMore) && incoming.length > 0,
+      country: String(data.meta?.country || ''),
+    };
+
+    if (errBox) errBox.classList.add('hidden');
+  } catch (err) {
+    if (!append) {
+      state.offers = [];
+      state.offersMeta = { total: 0, offset: 0, limit, hasMore: false, country: '' };
+      if (errBox) {
+        errBox.classList.remove('hidden');
+        if ($('offersErrorText')) {
+          $('offersErrorText').textContent = err?.message || 'Please check your connection and try refreshing.';
+        }
+      }
+    } else {
+      showToast('Could not load more offers right now.', 'error');
+    }
+  } finally {
+    state.offersLoading = false;
+    if (skel) skel.classList.add('hidden');
+    if (loadBtn) {
+      loadBtn.disabled = false;
+      loadBtn.innerHTML = '<i data-lucide="plus-circle" style="width:16px;height:16px;"></i><span>Load More Offers</span>';
+    }
+    renderOffers();
+    renderHistoryAndWithdrawals();
   }
 }
 
@@ -1226,12 +1493,18 @@ $('authForm').addEventListener('submit', async (e) => {
   });
 });
 
-[$('btnRefreshOffers'), $('btnRefreshWall')].forEach((b) => {
+[$('btnRefreshOffers'), $('btnRetryOffers')].forEach((b) => {
   if (b) b.addEventListener('click', () => {
-    fetchOffers();
+    fetchOffers({ append: false });
     showToast('Refreshing live offers...');
   });
 });
+
+if ($('btnLoadMoreOffers')) {
+  $('btnLoadMoreOffers').addEventListener('click', () => {
+    fetchOffers({ append: true });
+  });
+}
 
 // Listen to public settings even before login so Landing Support button works immediately
 onValue(ref(db, 'settings/platform'), (snap) => {
@@ -1252,47 +1525,34 @@ document.querySelectorAll('.js-tg-support').forEach((el) => {
   });
 });
 
-function handleWallCardClick(cat) {
-  if (state.offers && state.offers.length > 0) {
-    state.selectedCat = cat || 'all';
-    $('categoryPills').querySelectorAll('.pill-btn').forEach((x) => {
-      x.classList.toggle('active', x.dataset.cat === state.selectedCat);
+if ($('offerSearch')) $('offerSearch').addEventListener('input', renderOffers);
+if ($('offerSort')) $('offerSort').addEventListener('change', renderOffers);
+if ($('offerDeviceFilter')) {
+  $('offerDeviceFilter').addEventListener('change', (e) => {
+    state.selectedDevice = e.target.value || 'all';
+    renderOffers();
+  });
+}
+if ($('categoryPills')) {
+  $('categoryPills').querySelectorAll('.pwp-cat-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('categoryPills').querySelectorAll('.pwp-cat-tab').forEach((x) => x.classList.remove('active'));
+      btn.classList.add('active');
+      state.selectedCat = btn.dataset.cat;
+      renderOffers();
     });
-    renderOffers();
-    $('liveOffersWrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-  openWallView();
-}
-
-if ($('cardGaintWallMain')) $('cardGaintWallMain').addEventListener('click', () => handleWallCardClick('all'));
-if ($('cardGaintWallGames')) $('cardGaintWallGames').addEventListener('click', () => handleWallCardClick('game'));
-if ($('cardGaintWallSurveys')) $('cardGaintWallSurveys').addEventListener('click', () => handleWallCardClick('survey'));
-if ($('btnBackToEarnGrid')) $('btnBackToEarnGrid').addEventListener('click', closeWallView);
-if ($('btnReloadWallFrame')) {
-  $('btnReloadWallFrame').addEventListener('click', () => {
-    const f = $('gaintwallIframe');
-    if (f && state.iframeUrl) {
-      f.src = `${state.iframeUrl}${state.iframeUrl.includes('?') ? '&' : '?'}_r=${Date.now()}`;
-      showToast('Refreshing live offers...', 'info');
-    }
   });
 }
-
-$('offerSearch').addEventListener('input', renderOffers);
-$('offerSort').addEventListener('change', renderOffers);
-$('categoryPills').querySelectorAll('.pill-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    $('categoryPills').querySelectorAll('.pill-btn').forEach((x) => x.classList.remove('active'));
-    btn.classList.add('active');
-    state.selectedCat = btn.dataset.cat;
-    renderOffers();
-  });
-});
 
 $('btnCloseOfferModal').addEventListener('click', () => $('offerModal').classList.add('hidden'));
 $('offerModal').addEventListener('click', (e) => {
   if (e.target === $('offerModal')) $('offerModal').classList.add('hidden');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if ($('offerModal')) $('offerModal').classList.add('hidden');
+    if ($('policyModal')) $('policyModal').classList.add('hidden');
+  }
 });
 
 // Privacy Policy, Terms & Anti-Fraud Modal
