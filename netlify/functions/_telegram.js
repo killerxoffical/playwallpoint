@@ -6,6 +6,35 @@ let _cachedToken = '';
 let _cachedAt = 0;
 const TOKEN_TTL_MS = 5 * 60 * 1000;
 
+let _cachedRates = null;
+let _cachedRatesAt = 0;
+
+async function getGemRates() {
+  const now = Date.now();
+  if (_cachedRates && now - _cachedRatesAt < TOKEN_TTL_MS) {
+    return _cachedRates;
+  }
+  let gemToBdt = 1;
+  let gemsPerUsdt = 120;
+  try {
+    const res = await rtdbRequest('settings');
+    const cfg = res && res.ok && res.data && typeof res.data === 'object' ? res.data : {};
+    if (Number(cfg.gemToBdt) > 0) gemToBdt = Number(cfg.gemToBdt);
+    if (Number(cfg.gemsPerUsdt) > 0) gemsPerUsdt = Number(cfg.gemsPerUsdt);
+  } catch {}
+  _cachedRates = { gemToBdt, gemsPerUsdt };
+  _cachedRatesAt = now;
+  return _cachedRates;
+}
+
+function formatMoneyPair(gems, rates) {
+  const g = Number(gems || 0);
+  const bdt = Math.round(g * (rates.gemToBdt || 1) * 100) / 100;
+  const usd = Math.round((g / (rates.gemsPerUsdt || 120)) * 100) / 100;
+  const bdtText = Number.isInteger(bdt) ? bdt.toLocaleString('en-US') : bdt.toFixed(2);
+  return `৳${bdtText} / $${usd.toFixed(2)}`;
+}
+
 async function getTelegramBotToken() {
   const envToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
   if (envToken) return envToken;
@@ -85,7 +114,9 @@ async function notifyOfferCompleted(uid, { offerName, eventName, gems, newBalanc
     const safeEvent = eventName ? escapeHtml(eventName) : '';
     const g = roundGems(gems || 0);
     const bal = roundGems(newBalance !== undefined ? newBalance : Number(u.gems || 0));
-    const usd = (g / 1000).toFixed(2);
+    const rates = await getGemRates();
+    const rewardMoney = formatMoneyPair(g, rates);
+    const balMoney = formatMoneyPair(bal, rates);
 
     let msg;
     if (status === 'rejected') {
@@ -93,15 +124,15 @@ async function notifyOfferCompleted(uid, { offerName, eventName, gems, newBalanc
         `⚠️ <b>Offer Reversed</b>\n\n` +
         `🎮 <b>Offer:</b> ${safeOffer}\n` +
         (safeEvent ? `📌 <b>Mission:</b> ${safeEvent}\n` : '') +
-        `💎 <b>Deducted:</b> -${g} Gems\n` +
-        `💰 <b>Current Balance:</b> ${bal} Gems`;
+        `💎 <b>Deducted:</b> -${g} Gems (≈ ${rewardMoney})\n` +
+        `💰 <b>Current Balance:</b> ${bal} Gems (≈ ${balMoney})`;
     } else {
       msg =
         `🎉 <b>Quest Completed!</b>\n\n` +
         `🎮 <b>Game / Offer:</b> ${safeOffer}\n` +
         (safeEvent ? `✅ <b>Mission:</b> ${safeEvent}\n` : '') +
-        `💎 <b>Reward Earned:</b> +${g} Gems (≈ $${usd})\n` +
-        `💰 <b>New Balance:</b> ${bal} Gems\n\n` +
+        `💎 <b>Reward Earned:</b> +${g} Gems (≈ ${rewardMoney})\n` +
+        `💰 <b>New Balance:</b> ${bal} Gems (≈ ${balMoney})\n\n` +
         `<i>Keep playing on PlayWallPoint to earn more!</i>`;
     }
 
@@ -123,6 +154,8 @@ async function notifyOfferCompleted(uid, { offerName, eventName, gems, newBalanc
 
 module.exports = {
   getTelegramBotToken,
+  getGemRates,
+  formatMoneyPair,
   escapeHtml,
   tgApi,
   sendTelegramMessage,

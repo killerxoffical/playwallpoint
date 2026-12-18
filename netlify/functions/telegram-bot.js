@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const { sanitizeKey, roundGems, rtdbRequest } = require('./_firebase');
-const { tgApi, sendTelegramMessage, escapeHtml } = require('./_telegram');
+const { tgApi, sendTelegramMessage, escapeHtml, getGemRates, formatMoneyPair } = require('./_telegram');
 
 const SITE_URL = 'https://playwallpoint.netlify.app';
 
@@ -88,15 +88,17 @@ async function handleBalance(chatId) {
 
   const u = linked.user;
   const gems = roundGems(u.gems || 0);
-  const usd = (gems / 1000).toFixed(2);
   const totalEarned = roundGems(u.totalEarned || 0);
   const completed = Number(u.completedOffers || 0);
+  const rates = await getGemRates();
+  const balMoney = formatMoneyPair(gems, rates);
+  const earnedMoney = formatMoneyPair(totalEarned, rates);
 
   const msg =
     `💰 <b>Your PlayWallPoint Balance</b>\n\n` +
     `👤 <b>Account:</b> ${escapeHtml(u.name || 'Player')}\n` +
-    `💎 <b>Available Gems:</b> <b>${gems} Gems</b> (≈ $${usd})\n` +
-    `🏆 <b>Total Earned:</b> ${totalEarned} Gems\n` +
+    `💎 <b>Available Gems:</b> <b>${gems} Gems</b> (≈ ${balMoney})\n` +
+    `🏆 <b>Total Earned:</b> ${totalEarned} Gems (≈ ${earnedMoney})\n` +
     `🎮 <b>Completed Quests:</b> ${completed}\n\n` +
     `<i>Use /referral to get your invite link & earn bonus Gems!</i>`;
 
