@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const { sanitizeKey, roundGems, rtdbRequest, rtdbTransaction } = require('./_firebase');
 const { resolveOfferIcon } = require('./_offerIcon');
+const { notifyOfferCompleted } = require('./_telegram');
 
 let _cachedSecrets = null;
 let _cachedSecretsAt = 0;
@@ -134,8 +135,9 @@ exports.handler = async (event) => {
         return { statusCode: 200, body: 'OK' };
       }
 
+      let updatedBalance = undefined;
       if (absGems > 0) {
-        await rtdbTransaction(`users/${uid}`, (user) => {
+        const txRes = await rtdbTransaction(`users/${uid}`, (user) => {
           const u = user && typeof user === 'object' ? { ...user } : { uid };
           u.uid = u.uid || uid;
           u.gems = roundGems((Number(u.gems) || 0) + absGems);
@@ -144,6 +146,9 @@ exports.handler = async (event) => {
           u.updatedAt = now;
           return u;
         });
+        if (txRes && txRes.data && typeof txRes.data === 'object') {
+          updatedBalance = txRes.data.gems;
+        }
       }
 
       let resolvedIcon = '';
@@ -199,6 +204,16 @@ exports.handler = async (event) => {
           updatedAt: now,
         },
       });
+
+      if (absGems > 0) {
+        await notifyOfferCompleted(uid, {
+          offerName: p.offerName,
+          eventName: p.eventName,
+          gems: absGems,
+          newBalance: updatedBalance,
+          status: 'approved',
+        }).catch(() => {});
+      }
     } else if (p.status === 'rejected') {
       if (prev && prev.status === 'rejected') {
         return { statusCode: 200, body: 'OK' };

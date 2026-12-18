@@ -1496,6 +1496,20 @@ function attachListeners(user) {
         $('profTgInput').value = tg;
       }
 
+      // Telegram Bot Chat ID status
+      const tgChatId = String(state.profile.telegramChatId || '').trim();
+      if ($('profTgBotStatus')) {
+        $('profTgBotStatus').innerHTML = tgChatId
+          ? `<span style="color:#16a34a;font-weight:700;">✅ Connected (Chat ID: ${escapeHtml(tgChatId)})</span>`
+          : 'Not connected — Start @playwallpoint_bot, copy your Chat ID &amp; connect';
+      }
+      if ($('profTgChatIdInput') && document.activeElement !== $('profTgChatIdInput')) {
+        $('profTgChatIdInput').value = tgChatId;
+      }
+      if ($('btnDisconnectTgBot')) {
+        $('btnDisconnectTgBot').classList.toggle('hidden', !tgChatId);
+      }
+
       // Referral code, sponsor status & live lists
       if (state.profile.referralCode) {
         applyReferralCodeUI(state.profile.referralCode);
@@ -2240,6 +2254,77 @@ if ($('btnDeleteTgInline')) {
       showToast('Telegram removed', 'info');
     } catch (err) {
       showToast(err.message || 'Failed to remove Telegram', 'error');
+    }
+  });
+}
+
+// Profile: Telegram Bot Live Alerts (@playwallpoint_bot)
+if ($('profTgBotForm')) {
+  $('profTgBotForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    const chatId = ($('profTgChatIdInput')?.value || '').trim();
+    if (!/^-?\d{5,20}$/.test(chatId)) {
+      showToast('Please enter a valid numeric Chat ID from @playwallpoint_bot', 'error');
+      return;
+    }
+    const btn = $('btnConnectTgBot');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+    }
+    try {
+      const token = await state.user.getIdToken();
+      const res = await fetch('/api/telegram-connect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: 'connect', chatId }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showToast('Telegram Bot connected! Check @playwallpoint_bot for confirmation.', 'success');
+      } else {
+        showToast(data.error || 'Failed to connect Telegram Bot', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'Network error', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Connect';
+      }
+    }
+  });
+}
+if ($('btnDisconnectTgBot')) {
+  $('btnDisconnectTgBot').addEventListener('click', async () => {
+    if (!state.user) return;
+    if (!confirm('Disconnect Telegram Bot live quest alerts?')) return;
+    const btn = $('btnDisconnectTgBot');
+    if (btn) btn.disabled = true;
+    try {
+      const token = await state.user.getIdToken();
+      const res = await fetch('/api/telegram-connect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: 'disconnect' }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        showToast('Telegram Bot disconnected', 'info');
+      } else {
+        showToast(data.error || 'Failed to disconnect', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'Network error', 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 }

@@ -1267,6 +1267,24 @@
                   <button id="btnCancelTgForm" type="button" class="btn btn-outline btn-sm">Cancel</button>
                 </div>
               </form>
+
+              <!-- Telegram Bot Live Quest Alerts (@playwallpoint_bot) -->
+              <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <div>
+                    <div style="font-weight:800;font-size:0.88rem;color:var(--text);">🔔 Live Quest Alerts Bot</div>
+                    <div id="profTgBotStatus" style="font-size:0.78rem;color:var(--text-secondary);">Not connected — Get instant Telegram alerts when missions complete</div>
+                  </div>
+                  <a href="https://t.me/playwallpoint_bot" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;white-space:nowrap;">
+                    Start @playwallpoint_bot ↗
+                  </a>
+                </div>
+                <form id="profTgBotForm" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <input id="profTgChatIdInput" type="text" inputmode="numeric" class="input mono" placeholder="Paste Chat ID from @playwallpoint_bot" style="flex:1;min-width:170px;" />
+                  <button id="btnConnectTgBot" type="submit" class="btn btn-primary btn-sm">Connect</button>
+                  <button id="btnDisconnectTgBot" type="button" class="btn btn-outline btn-sm hidden" style="color:#dc2626;border-color:#fecaca;">Disconnect</button>
+                </form>
+              </div>
             </div>
 
             <!-- Change Password & Forgot Password Card -->

@@ -35,6 +35,16 @@
   to = "/.netlify/functions/referral"
   status = 200
 
+[[redirects]]
+  from = "/api/telegram-bot"
+  to = "/.netlify/functions/telegram-bot"
+  status = 200
+
+[[redirects]]
+  from = "/api/telegram-connect"
+  to = "/.netlify/functions/telegram-connect"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
