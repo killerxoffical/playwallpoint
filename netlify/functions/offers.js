@@ -117,11 +117,15 @@ function classifyCategory(raw, platforms, steps) {
   return 'offer';
 }
 
-function normalizeSteps(raw) {
+function normalizeSteps(raw, exchangeRate = 60) {
   const list = Array.isArray(raw.steps) && raw.steps.length
     ? raw.steps
     : Array.isArray(raw.events) && raw.events.length
     ? raw.events
+    : Array.isArray(raw.goals) && raw.goals.length
+    ? raw.goals
+    : Array.isArray(raw.milestones) && raw.milestones.length
+    ? raw.milestones
     : [];
 
   return list
@@ -132,7 +136,9 @@ function normalizeSteps(raw) {
       }
       if (item && typeof item === 'object') {
         const title = String(item.name || item.title || item.description || item.event_name || '').trim();
-        const rewardVal = Number(item.payout_local || item.gems || item.reward || item.points || 0);
+        const explicitVal = Number(item.payout_local || item.gems || item.reward || item.points || 0);
+        const usdVal = Number(item.payout || item.payout_usd || item.amount_usd || item.amount || item.value || 0);
+        const rewardVal = explicitVal > 0 ? explicitVal : (usdVal > 0 ? usdVal * exchangeRate : 0);
         if (!title) return null;
         return {
           title,
@@ -173,7 +179,7 @@ function normalizeOffer(raw, exchangeRate = 60, uid = 'guest') {
     : Math.round(payout * exchangeRate * 100) / 100;
 
   const devices = normalizePlatforms(raw);
-  const steps = normalizeSteps(raw);
+  const steps = normalizeSteps(raw, exchangeRate);
   const primaryCategory = classifyCategory(raw, devices, steps);
   const cats = [primaryCategory];
   if (raw.category) {

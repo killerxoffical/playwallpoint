@@ -939,6 +939,69 @@
               </div>
             </div>
           </div>
+
+          <div class="two-col" style="margin-top:18px;">
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">
+                <h2 style="margin:0;font-size:1.15rem;font-weight:800;">Transfer Gems (UID)</h2>
+                <span class="badge badge-indigo">Admin Approval</span>
+              </div>
+              <p style="margin:0 0 16px;font-size:0.83rem;color:var(--text-secondary);">Send Gems to another player using their <strong>UID</strong>. Transfers stay <strong>Pending</strong> until Admin approves (or returns to you if rejected).</p>
+
+              <form id="transferForm">
+                <div class="form-group">
+                  <label class="form-label" for="trReceiverUid">Receiver UID</label>
+                  <input id="trReceiverUid" type="text" class="input mono" placeholder="Paste receiver UID here" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="trGems">Gems Amount</label>
+                  <input id="trGems" type="number" step="0.01" min="1" class="input mono" placeholder="100" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="trNote">Note (Optional)</label>
+                  <input id="trNote" type="text" class="input" maxlength="140" placeholder="Optional note for receiver or admin" />
+                </div>
+
+                <div class="summary-box">
+                  <div class="summary-row">
+                    <span style="color:var(--text-secondary);">Available Gems</span>
+                    <strong id="trAvailGems" class="mono">0.00 Gems</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span style="color:var(--text-secondary);">Approval Flow</span>
+                    <strong style="color:var(--amber);">Pending → Admin Approve / Freeze / Reject</strong>
+                  </div>
+                </div>
+
+                <button id="btnSubmitTransfer" type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+                  <i data-lucide="arrow-right-left" style="width:16px;height:16px;"></i>
+                  <span>Send Transfer Request</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h2 style="margin:0 0 4px;font-size:1.15rem;font-weight:800;">Transfer History</h2>
+              <p style="margin:0 0 16px;font-size:0.83rem;color:var(--text-secondary);">Track sent &amp; received UID point transfers.</p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Details</th>
+                      <th>Gems</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="transferHistoryBody">
+                    <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">No transfers yet</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- SCREEN 3: REFERRALS (10% LIFETIME ON EVERY APPROVED WITHDRAWAL + 10/PAGE PAGINATION) -->

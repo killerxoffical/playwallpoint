@@ -79,9 +79,10 @@ exports.handler = async (event) => {
     }
 
     if (action === 'fetch_admin_data') {
-      const [usersRes, wdRes, pbRes, setRes] = await Promise.all([
+      const [usersRes, wdRes, trRes, pbRes, setRes] = await Promise.all([
         rtdbRequest('users'),
         rtdbRequest('withdrawals'),
+        rtdbRequest('transfers'),
         rtdbRequest('postbacks'),
         rtdbRequest('settings'),
       ]);
@@ -89,6 +90,7 @@ exports.handler = async (event) => {
         ok: true,
         users: usersRes.data && typeof usersRes.data === 'object' ? usersRes.data : {},
         withdrawals: wdRes.data && typeof wdRes.data === 'object' ? wdRes.data : {},
+        transfers: trRes.data && typeof trRes.data === 'object' ? trRes.data : {},
         postbacks: pbRes.data && typeof pbRes.data === 'object' ? pbRes.data : {},
         settings: setRes.data && typeof setRes.data === 'object' ? setRes.data : {},
       });
@@ -212,6 +214,99 @@ exports.handler = async (event) => {
       }
 
       return jsonResp(200, { ok: true, withdrawal: wdData, referralBonusPaid });
+    }
+
+    if (action === 'approve_transfer' || action === 'freeze_transfer' || action === 'reject_transfer') {
+      const tid = sanitizeKey(body.transferId);
+      const note = String(body.note || '').trim().slice(0, 200);
+      if (!tid) return jsonResp(400, { ok: false, error: 'Missing transferId' });
+
+      let trData = null;
+      await rtdbTransaction(`transfers/${tid}`, (tr) => {
+        if (!tr || typeof tr !== 'object') throw new Error('TRANSFER_NOT_FOUND');
+        if (action === 'freeze_transfer' && tr.status !== 'pending') {
+          throw new Error('ONLY_PENDING_CAN_FREEZE');
+        }
+        if ((action === 'approve_transfer' || action === 'reject_transfer') && tr.status !== 'pending' && tr.status !== 'frozen') {
+          throw new Error('ALREADY_PROCESSED');
+        }
+        const nextStatus =
+          action === 'approve_transfer'
+            ? 'approved'
+            : action === 'freeze_transfer'
+            ? 'frozen'
+            : 'rejected';
+        const defaultNote =
+          action === 'approve_transfer'
+            ? 'Approved by Admin'
+            : action === 'freeze_transfer'
+            ? 'Frozen by Admin (On Hold)'
+            : 'Rejected & returned to sender';
+        const next = {
+          ...tr,
+          status: nextStatus,
+          adminNote: note || defaultNote,
+          processedBy: admin.email || admin.uid,
+          processedAt: now,
+          updatedAt: now,
+        };
+        trData = next;
+        return next;
+      });
+
+      const senderUid = sanitizeKey(trData.senderUid);
+      const receiverUid = sanitizeKey(trData.receiverUid);
+      const trGems = roundGems(trData.gems);
+
+      if (action === 'approve_transfer') {
+        await rtdbTransaction(`users/${senderUid}`, (user) => {
+          const u = user && typeof user === 'object' ? { ...user } : { uid: senderUid };
+          u.pendingTransferGems = roundGems(Math.max(0, (Number(u.pendingTransferGems) || 0) - trGems));
+          u.totalTransferredOut = roundGems((Number(u.totalTransferredOut) || 0) + trGems);
+          u.updatedAt = now;
+          return u;
+        });
+        await rtdbTransaction(`users/${receiverUid}`, (user) => {
+          const u = user && typeof user === 'object' ? { ...user } : { uid: receiverUid };
+          u.gems = roundGems((Number(u.gems) || 0) + trGems);
+          u.totalTransferredIn = roundGems((Number(u.totalTransferredIn) || 0) + trGems);
+          u.updatedAt = now;
+          return u;
+        });
+        await rtdbRequest(`users/${receiverUid}/history/${tid}`, {
+          method: 'PUT',
+          body: {
+            id: tid,
+            type: 'transfer_in',
+            offerName: `Received from UID ${senderUid}`,
+            senderUid,
+            gems: trGems,
+            status: 'approved',
+            adminNote: trData.adminNote,
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
+      } else if (action === 'reject_transfer') {
+        await rtdbTransaction(`users/${senderUid}`, (user) => {
+          const u = user && typeof user === 'object' ? { ...user } : { uid: senderUid };
+          u.pendingTransferGems = roundGems(Math.max(0, (Number(u.pendingTransferGems) || 0) - trGems));
+          u.gems = roundGems((Number(u.gems) || 0) + trGems);
+          u.updatedAt = now;
+          return u;
+        });
+      }
+
+      await rtdbRequest(`users/${senderUid}/history/${tid}`, {
+        method: 'PATCH',
+        body: {
+          status: trData.status,
+          adminNote: trData.adminNote,
+          updatedAt: now,
+        },
+      });
+
+      return jsonResp(200, { ok: true, transfer: trData });
     }
 
     if (action === 'adjust_user_gems') {

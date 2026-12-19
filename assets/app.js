@@ -244,6 +244,7 @@ function renderBalanceAndRates() {
   });
   if ($('binanceRateHint')) $('binanceRateHint').textContent = `${usdtRate} Gems = 1 USDT`;
   if ($('wdAvailGems')) $('wdAvailGems').textContent = `${fmtGems(gems)} Gems`;
+  if ($('trAvailGems')) $('trAvailGems').textContent = `${fmtGems(gems)} Gems`;
 
   updateWithdrawPreview();
 }
@@ -969,8 +970,8 @@ function openOfferModal(offer) {
         : `<span class="pwp-om-step-reward is-unlocked">✓ Unlocked</span>`;
     } else if (Number.isFinite(stepReward) && stepReward > 0) {
       badgeHtml = `<span class="pwp-om-step-reward is-gems">+${fmtGemsDisplay(stepReward)} Gems</span>`;
-    } else if (prog.isStarted) {
-      badgeHtml = `<span class="pwp-om-step-reward is-pending">In Progress</span>`;
+    } else {
+      badgeHtml = `<span class="pwp-om-step-reward is-pending">${prog.isStarted ? 'In Progress' : 'Reward'}</span>`;
     }
 
     rowsHtml.push(`
@@ -1130,6 +1131,20 @@ function describeActivityEntry(h) {
     typeBadgeCls = 'badge-amber';
     toneCls = 'is-warn';
     iconName = 'rotate-ccw';
+  } else if (type === 'transfer_out') {
+    title = rawName || 'Point Transfer Sent';
+    reason = h.adminNote || 'Pending admin approval';
+    typeLabel = 'Transfer Out';
+    typeBadgeCls = 'badge-indigo';
+    toneCls = 'is-wd';
+    iconName = 'send';
+  } else if (type === 'transfer_in') {
+    title = rawName || 'Point Transfer Received';
+    reason = h.adminNote || 'Credited by Admin';
+    typeLabel = 'Transfer In';
+    typeBadgeCls = 'badge-emerald';
+    toneCls = 'is-earn';
+    iconName = 'arrow-down-left';
   } else if (type === 'admin_adjust') {
     title = g >= 0 ? 'Admin Bonus Credit' : 'Admin Balance Adjustment';
     reason = rawName || 'Manual account update';
@@ -1252,6 +1267,39 @@ function renderHistoryAndWithdrawals() {
         </tr>`;
       })
       .join('');
+  }
+
+  const trList = state.history.filter((h) => h.type === 'transfer_out' || h.type === 'transfer_in');
+  const trBody = $('transferHistoryBody');
+  if (trBody) {
+    if (!trList.length) {
+      trBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">No transfers yet</td></tr>';
+    } else {
+      trBody.innerHTML = trList
+        .map((t) => {
+          const st = String(t.status || 'pending').toLowerCase();
+          const badgeCls =
+            st === 'approved' || st === 'paid'
+              ? 'badge-emerald'
+              : st === 'rejected'
+              ? 'badge-rose'
+              : st === 'frozen'
+              ? 'badge-indigo'
+              : 'badge-amber';
+          const g = Number(t.gems || 0);
+          const isPos = g >= 0;
+          return `<tr>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(t.offerName || (isPos ? 'Received Transfer' : 'Sent Transfer'))}</div>
+              ${t.adminNote ? `<div style="font-size:0.74rem;color:var(--text-muted);">${escapeHtml(t.adminNote)}</div>` : ''}
+            </td>
+            <td class="mono" style="font-weight:700;color:${isPos ? 'var(--emerald)' : 'var(--rose)'};">${isPos ? '+' : ''}${fmtGems(g)}</td>
+            <td class="mono" style="font-size:0.76rem;color:var(--text-muted);">${fmtDate(t.createdAt)}</td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(st)}</span></td>
+          </tr>`;
+        })
+        .join('');
+    }
   }
 
   const filtered = state.history.filter((h) => {
@@ -1964,6 +2012,50 @@ $('authForm').addEventListener('submit', async (e) => {
   }
 });
 
+if ($('transferForm')) {
+  $('transferForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    const receiverUid = ($('trReceiverUid')?.value || '').trim();
+    const gemsAmt = Number($('trGems')?.value || 0);
+    const note = ($('trNote')?.value || '').trim();
+    if (!receiverUid || receiverUid.length < 4) {
+      showToast('Enter a valid Receiver UID', 'error');
+      return;
+    }
+    if (!Number.isFinite(gemsAmt) || gemsAmt <= 0) {
+      showToast('Enter a valid Gems amount', 'error');
+      return;
+    }
+    const btn = $('btnSubmitTransfer');
+    btn.disabled = true;
+    try {
+      const token = await state.user.getIdToken();
+      const res = await fetch('/api/transfer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ receiverUid, gems: gemsAmt, note }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Transfer request failed', 'error');
+        return;
+      }
+      showToast('Transfer request sent! Pending Admin approval.', 'success');
+      $('trReceiverUid').value = '';
+      $('trGems').value = '';
+      if ($('trNote')) $('trNote').value = '';
+    } catch {
+      showToast('Network error submitting transfer', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 [$('btnSidebarSignOut'), $('btnProfSignOut')].forEach((b) => {
   b.addEventListener('click', () => {
     try {
@@ -2145,6 +2237,50 @@ $('withdrawForm').addEventListener('submit', async (e) => {
     btn.disabled = false;
   }
 });
+
+if ($('transferForm')) {
+  $('transferForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.user) return;
+    const receiverUid = ($('trReceiverUid')?.value || '').trim();
+    const gemsAmt = Number($('trGems')?.value || 0);
+    const note = ($('trNote')?.value || '').trim();
+    if (!receiverUid || receiverUid.length < 4) {
+      showToast('Enter a valid Receiver UID', 'error');
+      return;
+    }
+    if (!Number.isFinite(gemsAmt) || gemsAmt <= 0) {
+      showToast('Enter a valid Gems amount', 'error');
+      return;
+    }
+    const btn = $('btnSubmitTransfer');
+    btn.disabled = true;
+    try {
+      const token = await state.user.getIdToken();
+      const res = await fetch('/api/transfer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ receiverUid, gems: gemsAmt, note }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Transfer request failed', 'error');
+        return;
+      }
+      showToast('Transfer request sent! Pending Admin approval.', 'success');
+      $('trReceiverUid').value = '';
+      $('trGems').value = '';
+      if ($('trNote')) $('trNote').value = '';
+    } catch {
+      showToast('Network error submitting transfer', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
 
 $('activityFilterPills').querySelectorAll('.pill-btn').forEach((btn) => {
   btn.addEventListener('click', () => {

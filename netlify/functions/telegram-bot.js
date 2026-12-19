@@ -17,19 +17,21 @@ function makeRefCode(uid) {
   return out;
 }
 
-function mainMenuKeyboard() {
-  return {
-    inline_keyboard: [
-      [
-        { text: '💰 Check Balance', callback_data: 'cb_balance' },
-        { text: '🔗 Referral Link', callback_data: 'cb_referral' },
-      ],
-      [
-        { text: '🆔 My Chat ID', callback_data: 'cb_id' },
-        { text: '🌐 Open PlayWallPoint', url: SITE_URL },
-      ],
+function mainMenuKeyboard(isConnected = false) {
+  const rows = [
+    [
+      { text: '💰 Check Balance', callback_data: 'cb_balance' },
+      { text: '🔗 Referral Link', callback_data: 'cb_referral' },
     ],
-  };
+    [
+      { text: '🆔 My Chat ID', callback_data: 'cb_id' },
+      { text: '🌐 Open PlayWallPoint', url: SITE_URL },
+    ],
+  ];
+  if (isConnected) {
+    rows.push([{ text: '🔌 Disconnect Account', callback_data: 'cb_disconnect' }]);
+  }
+  return { inline_keyboard: rows };
 }
 
 async function getLinkedUser(chatId) {
@@ -70,7 +72,7 @@ async function handleStart(chatId, firstName) {
     `🔔 Once connected, you will receive instant notifications whenever a game mission or offer completes!\n\n` +
     `Use the buttons below anytime:`;
 
-  await sendTelegramMessage(chatId, msg, { reply_markup: mainMenuKeyboard() });
+  await sendTelegramMessage(chatId, msg, { reply_markup: mainMenuKeyboard(Boolean(linked)) });
 }
 
 async function handleBalance(chatId) {
@@ -102,7 +104,7 @@ async function handleBalance(chatId) {
     `🎮 <b>Completed Quests:</b> ${completed}\n\n` +
     `<i>Use /referral to get your invite link & earn bonus Gems!</i>`;
 
-  await sendTelegramMessage(chatId, msg, { reply_markup: mainMenuKeyboard() });
+  await sendTelegramMessage(chatId, msg, { reply_markup: mainMenuKeyboard(true) });
 }
 
 async function handleReferral(chatId) {
@@ -132,7 +134,37 @@ async function handleReferral(chatId) {
     `💎 <b>Referral Bonus Earned:</b> ${refEarned} Gems\n\n` +
     `<i>Share your link with friends — earn commission every time they complete offers!</i>`;
 
-  await sendTelegramMessage(chatId, msg, { reply_markup: mainMenuKeyboard() });
+  await sendTelegramMessage(chatId, msg, { reply_markup: mainMenuKeyboard(true) });
+}
+
+async function handleDisconnect(chatId) {
+  const cleanId = sanitizeKey(chatId);
+  const linked = await getLinkedUser(chatId);
+  if (!linked) {
+    await sendTelegramMessage(
+      chatId,
+      `ℹ️ <b>No Account Connected</b>\n\nThis Telegram is not currently linked to any PlayWallPoint account.`,
+      { reply_markup: mainMenuKeyboard(false) }
+    );
+    return;
+  }
+
+  const accName = escapeHtml(linked.user.name || 'Player');
+  if (cleanId) {
+    await rtdbRequest(`telegramLinks/${cleanId}`, { method: 'DELETE' }).catch(() => {});
+  }
+  await rtdbRequest(`users/${linked.uid}`, {
+    method: 'PATCH',
+    body: { telegramChatId: '', telegramConnectedAt: null },
+  });
+
+  await sendTelegramMessage(
+    chatId,
+    `🔌 <b>Account Disconnected!</b>\n\n` +
+      `👤 <b>Unlinked Account:</b> ${accName}\n` +
+      `You will no longer receive notifications here. You can reconnect anytime from <b>PlayWallPoint → Profile → Telegram Bot Alerts</b>.`,
+    { reply_markup: mainMenuKeyboard(false) }
+  );
 }
 
 exports.handler = async (event) => {
@@ -163,11 +195,14 @@ exports.handler = async (event) => {
       } else if (data === 'cb_referral') {
         await handleReferral(chatId);
       } else if (data === 'cb_id') {
+        const linked = await getLinkedUser(chatId);
         await sendTelegramMessage(
           chatId,
           `🆔 <b>Your Telegram Chat ID:</b>\n<code>${escapeHtml(chatId)}</code>\n\n<i>Tap to copy, then paste it in PlayWallPoint → Profile → Telegram Bot Alerts.</i>`,
-          { reply_markup: mainMenuKeyboard() }
+          { reply_markup: mainMenuKeyboard(Boolean(linked)) }
         );
+      } else if (data === 'cb_disconnect') {
+        await handleDisconnect(chatId);
       }
 
       return { statusCode: 200, body: 'OK' };
@@ -187,11 +222,14 @@ exports.handler = async (event) => {
       } else if (cmd === '/referral' || cmd === '/refer' || cmd === '/invite') {
         await handleReferral(chatId);
       } else if (cmd === '/id' || cmd === '/chatid') {
+        const linked = await getLinkedUser(chatId);
         await sendTelegramMessage(
           chatId,
           `🆔 <b>Your Telegram Chat ID:</b> <code>${escapeHtml(chatId)}</code>`,
-          { reply_markup: mainMenuKeyboard() }
+          { reply_markup: mainMenuKeyboard(Boolean(linked)) }
         );
+      } else if (cmd === '/disconnect' || cmd === '/unlink') {
+        await handleDisconnect(chatId);
       } else {
         await handleStart(chatId, firstName);
       }
