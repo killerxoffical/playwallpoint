@@ -3827,6 +3827,98 @@ html, body {
   .pwp-om-reward-val {
     font-size: 1.18rem;
   }
+
+  /* Mobile Offerwall Premium Layout & Zero-Overflow Guard */
+  html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+  .app-shell,
+  .main-wrap,
+  .content-container,
+  .pwp-wall-shell,
+  .pwp-featured-section,
+  .card,
+  .two-col,
+  .two-col > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .content-container {
+    padding: 12px 12px 86px;
+  }
+  .dash-stat-mini > div {
+    min-width: 0;
+  }
+  .dash-stat-mini > div > div {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pwp-cat-bar {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+  }
+  .pwp-cat-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .pwp-cat-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .pwp-featured-section {
+    overflow: hidden;
+  }
+  .pwp-featured-section .section-label-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px !important;
+  }
+  .pwp-sec-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+  #offersRegionPill {
+    white-space: nowrap;
+    font-size: 0.66rem;
+    padding: 3px 8px;
+    margin-left: 0 !important;
+  }
+  .pwp-scroll-arrows {
+    display: none;
+  }
+  #btnRefreshOffers {
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  .pwp-featured-track {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-bottom-nav {
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    gap: 2px;
+  }
+  .mobile-bottom-nav .mob-nav-btn {
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: 0.64rem;
+  }
 }
 
 
