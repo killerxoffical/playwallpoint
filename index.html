@@ -944,9 +944,9 @@
             <div class="card">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">
                 <h2 style="margin:0;font-size:1.15rem;font-weight:800;">Transfer Gems (UID)</h2>
-                <span class="badge badge-indigo">Admin Approval</span>
+                <span class="badge badge-indigo">UID Transfer</span>
               </div>
-              <p style="margin:0 0 16px;font-size:0.83rem;color:var(--text-secondary);">Send Gems to another player using their <strong>UID</strong>. Transfers are reviewed by Admin before crediting.</p>
+              <p style="margin:0 0 16px;font-size:0.83rem;color:var(--text-secondary);">Send Gems to another player using their <strong>UID</strong>.</p>
 
               <form id="transferForm">
                 <div class="form-group">
@@ -961,7 +961,7 @@
 
                 <div class="form-group">
                   <label class="form-label" for="trNote">Note (Optional)</label>
-                  <input id="trNote" type="text" class="input" maxlength="140" placeholder="Optional note for receiver or admin" />
+                  <input id="trNote" type="text" class="input" maxlength="140" placeholder="Optional note for receiver" />
                 </div>
 
                 <div class="summary-box">
@@ -969,15 +969,11 @@
                     <span style="color:var(--text-secondary);">Available Gems</span>
                     <strong id="trAvailGems" class="mono">0.00 Gems</strong>
                   </div>
-                  <div class="summary-row">
-                    <span style="color:var(--text-secondary);">Status</span>
-                    <strong style="color:var(--amber);">Pending Admin Approval</strong>
-                  </div>
                 </div>
 
                 <button id="btnSubmitTransfer" type="submit" class="btn btn-primary btn-lg" style="width:100%;">
                   <i data-lucide="arrow-right-left" style="width:16px;height:16px;"></i>
-                  <span>Send Transfer Request</span>
+                  <span>Send Gems</span>
                 </button>
               </form>
             </div>
