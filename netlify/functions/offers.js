@@ -136,8 +136,8 @@ function normalizeSteps(raw, exchangeRate = 60) {
       }
       if (item && typeof item === 'object') {
         const title = String(item.name || item.title || item.description || item.event_name || '').trim();
-        const explicitVal = Number(item.payout_local || item.gems || item.reward || item.points || 0);
-        const usdVal = Number(item.payout || item.payout_usd || item.amount_usd || item.amount || item.value || 0);
+        const explicitVal = Number(item.payout_local || item.gems || item.reward || item.points || item.coins || 0);
+        const usdVal = Number(item.payout || item.payout_usd || item.payout_amount || item.event_payout || item.reward_usd || item.amount_usd || item.amount || item.value || item.cash || 0);
         const rewardVal = explicitVal > 0 ? explicitVal : (usdVal > 0 ? usdVal * exchangeRate : 0);
         if (!title) return null;
         return {

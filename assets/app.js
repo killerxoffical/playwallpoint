@@ -970,8 +970,8 @@ function openOfferModal(offer) {
         : `<span class="pwp-om-step-reward is-unlocked">✓ Unlocked</span>`;
     } else if (Number.isFinite(stepReward) && stepReward > 0) {
       badgeHtml = `<span class="pwp-om-step-reward is-gems">+${fmtGemsDisplay(stepReward)} Gems</span>`;
-    } else {
-      badgeHtml = `<span class="pwp-om-step-reward is-pending">${prog.isStarted ? 'In Progress' : 'Reward'}</span>`;
+    } else if (prog.isStarted) {
+      badgeHtml = `<span class="pwp-om-step-reward is-pending">In Progress</span>`;
     }
 
     rowsHtml.push(`

@@ -3919,6 +3919,25 @@ html, body {
     padding: 6px 2px;
     font-size: 0.64rem;
   }
+  .pwp-offer-modal-card {
+    width: calc(100vw - 20px);
+    max-width: 440px;
+    max-height: 88vh;
+    border-radius: 20px;
+  }
+  .pwp-om-head {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .pwp-om-title {
+    font-size: 0.98rem;
+    line-height: 1.25;
+  }
+  .pwp-om-foot .btn {
+    font-size: 0.86rem;
+    padding: 12px 14px;
+    white-space: nowrap;
+  }
 }
 
 
